@@ -66,17 +66,21 @@ class Whole(unittest.TestCase):
     def fake(self, path, body, kind):
         """Stands in for Sarvam: 'mishears' the first word if there is loud noise before the sentence."""
         if path == "/text-to-speech":
-            self.spoken = json.loads(body)["text"]
-            return {"audios": [base64.b64encode(sound.to_wav(voice())).decode()]}
+            text = json.loads(body)["text"]
+            return {"audios": [base64.b64encode(sound.to_wav(voice(1 + len(text) / 20))).decode()]}
         self.assertIn(b'name="model"\r\n\r\nsaaras:v4', body)
-        wav = body[body.index(b"RIFF"): body.rindex(b"\r\n--")]
-        x = sound.from_wav(wav)
+        x = sound.from_wav(body[body.index(b"RIFF"): body.rindex(b"\r\n--")])
+        # Tell the sentences apart by length, so answers stay right when clips are sent in parallel.
+        length = len(x) / sound.RATE - sound.LEAD - sound.TAIL
+        spoken = min(self.texts, key=lambda t: abs(1 + len(t) / 20 - length))
         early = np.sqrt(np.mean(x[int(1.6 * sound.RATE): int(2.4 * sound.RATE)] ** 2))
-        return {"transcript": self.spoken.split(" ", 1)[1] if early > 0.05 else self.spoken}
+        return {"transcript": spoken.split(" ", 1)[1] if early > 0.05 else spoken}
+
+    texts = ["turn left after the temple", "water the plants now"]
 
     def test_run_finds_a_planted_effect_and_caches(self):
         with tempfile.TemporaryDirectory() as tmp:
-            trials = run.plan({"en-IN": ["turn left after the temple", "water the plants now"]}, ["shubh"])
+            trials = run.plan({"en-IN": self.texts}, ["shubh"])
             self.assertEqual(len(trials), 16)
             client = sarvam.Sarvam(tmp, send=self.fake)
             r = run.report(run.run(client, trials, "bulbul:v3"))
@@ -85,10 +89,14 @@ class Whole(unittest.TestCase):
                 self.assertEqual(v["conditions"]["after"]["word_error"], 0)
             self.assertEqual(client.calls, 2 + 16)
             rows = run.run(client, trials, "bulbul:v3")
-            page.build(rows, dict(r, tts="bulbul:v3", stt="saaras:v4"), client, Path(tmp) / "site")
+            buried = [dict(q, voice="buried") for q in rows if q["voice"] == "faint" and q["condition"] != "over"]
+            part = {c: 0.1 for c in ("quiet", "before", "after")}
+            hard = dict(voice_db=-46, char_error=part, before_minus_quiet=score.paired(buried, "before", "quiet"), before_minus_after=score.paired(buried, "before", "after"))
+            page.build(rows, dict(r, tts="bulbul:v3", stt="saaras:v4"), buried, hard, client, Path(tmp) / "site")
             made = (Path(tmp) / "site/index.html").read_text()
-            self.assertIn("Yes, for faint voices", made)
-            self.assertEqual(len(list((Path(tmp) / "site/clips").glob("*.wav"))), 2)
+            self.assertIn("<b>Yes.</b>", made)
+            self.assertIn("a loud noise anywhere", made)
+            self.assertEqual([p.name for p in (Path(tmp) / "site/clips").glob("*.wav")], ["en-IN-buried.wav"])
             again = sarvam.Sarvam(tmp, send=lambda *a: self.fail("should use the cache"))
             run.run(again, trials, "bulbul:v3")
 

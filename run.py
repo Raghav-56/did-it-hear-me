@@ -2,6 +2,7 @@
 import argparse
 import json
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from hear import sarvam, score, sound
@@ -20,15 +21,18 @@ def estimate(trials, model):
     return chars / 1000 * sarvam.RUPEES.get(model, 3.0) + minutes * sarvam.STT_RUPEES
 
 
-def run(client, trials, model):
-    rows = []
-    for t in trials:
+def run(client, trials, model, workers=6):
+    def one(t):
         speech = sound.from_wav(client.speak(t["text"], t["language"], t["speaker"], model))
         seed = zlib.crc32(f"{t['language']}/{t['index']}/{t['speaker']}".encode())
         wav = sound.to_wav(sound.clip(speech, t["condition"], t["voice"], seed))
         heard = client.listen(wav, t["language"])
-        rows.append(dict(t, heard=heard, **score.errors(t["text"], heard)))
-    return rows
+        return dict(t, heard=heard, **score.errors(t["text"], heard))
+
+    with ThreadPoolExecutor(workers) as pool:  # six at once stays under 150 requests a minute
+        # Record each sentence once before its noisy versions need it.
+        list(pool.map(lambda x: client.speak(*x, model), sorted({(t["text"], t["language"], t["speaker"]) for t in trials})))
+        return list(pool.map(one, trials))
 
 
 def report(rows):
