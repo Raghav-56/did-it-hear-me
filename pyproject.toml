@@ -1,0 +1,6 @@
+[project]
+name = "did-it-hear-me"
+version = "0.1.0"
+description = "Does a loud noise just before you speak make speech recognition miss your words?"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2"]
