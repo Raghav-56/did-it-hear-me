@@ -16,7 +16,7 @@ Letters wrong, out of every 100 spoken. Voices by `bulbul:v3`, recognition by `s
 
 - **A noise before the sentence does not hurt a voice you can hear.** The difference is 0.0 to 0.3 letters in 100 (512 clips, 32 sentences).
 - **For a voice just below the room's hiss, a loud noise anywhere in the clip hurts,** even after the sentence: 26 more letters in 100 with noise before (range 14 to 39). It depends on the language, as the next table shows.
-- **Often it writes nothing at all.** With a loud noise, 17 of the 64 buried clips came back empty. Without one, none of 32 did.
+- **Often it writes nothing at all.** With a loud noise, 17 of the 64 buried clips came back empty. Without one, none of 32 did. Moving the noise from before the sentence to after it hardly changed this: 8 of the 32 sentences came back empty both times, 1 only with noise before, and 6 of the 8 were English.
 - One possible reason is that the whole clip is turned down to suit its loudest part. We can't see inside the model, so this is a guess.
 
 The buried voice, by language (8 sentences each, so these are rough):
@@ -55,6 +55,7 @@ uv run run.py --first 1      # small trial
 uv run run.py                # main test, about ₹41
 uv run harder.py             # follow-up with a buried voice, about ₹11
 uv run page.py               # build docs/index.html from both
+uv run page.py --text-only   # the same page without the clips, from saved results, no key needed
 uv run paired.py out/harder-rows.json   # check the scores and compare by language, offline
 uv run python -m unittest    # offline tests, no key needed
 ```

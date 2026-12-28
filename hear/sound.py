@@ -29,10 +29,10 @@ def trim(x, floor_db=-40):
     return x[loud[0] * n : (loud[-1] + 1) * n]
 
 
-def clip(speech, condition, voice, seed):
+def clip(speech, condition, voice, seed, *, db=None):
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition}")
-    speech = level(trim(np.asarray(speech, dtype=float)), VOICES[voice])
+    speech = level(trim(np.asarray(speech, dtype=float)), VOICES[voice] if db is None else db)
     lead, tail = int(LEAD * RATE), int(TAIL * RATE)
     rng = np.random.default_rng(seed)  # same room and same burst in all four versions
     out = level(rng.normal(size=lead + len(speech) + tail), ROOM_DB)

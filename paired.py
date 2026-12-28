@@ -3,6 +3,7 @@ import argparse
 import json
 from collections import defaultdict
 from pathlib import Path
+from statistics import fmean
 
 from hear import score
 
@@ -45,6 +46,39 @@ def audit(rows):
     return result
 
 
+def timing(rows):
+    """Count matched transcript outcomes and omit one whole sentence at a time."""
+    pairs = defaultdict(dict)
+    for r in rows:
+        pairs[r["language"], r["index"], r["speaker"]][r["condition"]] = r
+
+    empty = dict(both=0, before_only=0, after_only=0, neither=0)
+    changes = defaultdict(list)
+    for (lang, index, _), pair in sorted(pairs.items()):
+        before, after = pair["before"], pair["after"]
+        b, a = before["heard_nothing"], after["heard_nothing"]
+        if b and a:
+            empty["both"] += 1
+        elif b:
+            empty["before_only"] += 1
+        elif a:
+            empty["after_only"] += 1
+        else:
+            empty["neither"] += 1
+        changes[lang, index].append(before["char_error"] - after["char_error"])
+
+    deltas = {key: fmean(values) for key, values in changes.items()}
+    result = {"empty_pairs": empty, "leave_one_sentence_out": None}
+    if len(deltas) > 1:
+        total = sum(deltas.values())
+        result["leave_one_sentence_out"] = [
+            {"language": lang, "index": index,
+             "before_minus_after": (total - delta) / (len(deltas) - 1)}
+            for (lang, index), delta in deltas.items()
+        ]
+    return result
+
+
 def summarize(rows):
     conditions = sorted({r["condition"] for r in rows})
     counts = {}
@@ -52,7 +86,7 @@ def summarize(rows):
         part = [r for r in rows if r["condition"] == condition]
         counts[condition] = {"clips": len(part), "empty": sum(r["heard_nothing"] for r in part)}
     pairs = [(c, "quiet") for c in conditions if c != "quiet"] + [("before", "after")]
-    return {"counts": counts, "char_error_delta": {
+    return {"counts": counts, "timing": timing(rows), "char_error_delta": {
         f"{a}_minus_{b}": score.paired(rows, a, b) for a, b in pairs
     }}
 

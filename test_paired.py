@@ -38,3 +38,29 @@ class Audit(unittest.TestCase):
         ]:
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 audit(bad)
+
+    def test_omit_whole_sentence_across_speakers(self):
+        data = audit(fixture())["soft"]
+        self.assertIsNone(data["en-IN"]["timing"]["leave_one_sentence_out"])
+        timing = data["overall"]["timing"]
+        self.assertEqual(timing["empty_pairs"], dict(both=0, before_only=1, after_only=0, neither=3))
+        self.assertEqual(timing["leave_one_sentence_out"], [
+            dict(language="en-IN", index=0, before_minus_after=0),
+            dict(language="test", index=0, before_minus_after=.5),
+        ])
+
+    def test_empty_pair_direction_and_order(self):
+        rows = fixture()
+        for r in rows:
+            if r["condition"] == "after" and r["language"] == "en-IN":
+                r.update(heard="", **score.errors("hi", ""))
+        data = audit(rows[::-1])["soft"]["overall"]["timing"]
+        self.assertEqual(data["empty_pairs"], dict(both=1, before_only=0, after_only=1, neither=2))
+        self.assertEqual(data, audit(rows)["soft"]["overall"]["timing"])
+
+    def test_table_uses_measured_counts(self):
+        from page import empty_table
+        table = empty_table(audit(fixture())["soft"])
+        self.assertIn('<th scope="row">All languages</th><td>0</td><td>1</td><td>0</td><td>3</td>', table)
+        self.assertEqual(table.count('scope="col"'), 5)
+        self.assertNotIn("without_language", table)
