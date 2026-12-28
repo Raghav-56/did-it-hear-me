@@ -4,7 +4,7 @@ Does a loud noise just before you speak make speech recognition miss your words?
 
 Built for the Sarvam Year-End Hackathon 2026, Beta Testers track. 
 
-## Results so far (25 December 2026)
+## Results so far (25 December 2026, by language added 28 December)
 
 Letters wrong, out of every 100 spoken. Voices by `bulbul:v3`, recognition by `saaras:v4`.
 
@@ -15,8 +15,23 @@ Letters wrong, out of every 100 spoken. Voices by `bulbul:v3`, recognition by `s
 | Voice buried in room hiss (follow-up) | 15.1 | 41.3 | 35.9 | not run |
 
 - **A noise before the sentence does not hurt a voice you can hear.** The difference is 0.0 to 0.3 letters in 100 (512 clips, 32 sentences).
-- **For a voice just below the room's hiss, a loud noise anywhere in the clip hurts,** even after the sentence: 26 more letters in 100 with noise before (range 14 to 39). Noise before is slightly worse than noise after, by 5 (range 1 to 12).
+- **For a voice just below the room's hiss, a loud noise anywhere in the clip hurts,** even after the sentence: 26 more letters in 100 with noise before (range 14 to 39). It depends on the language, as the next table shows.
+- **Often it writes nothing at all.** With a loud noise, 17 of the 64 buried clips came back empty. Without one, none of 32 did.
 - One possible reason is that the whole clip is turned down to suit its loudest part. We can't see inside the model, so this is a guess.
+
+The buried voice, by language (8 sentences each, so these are rough):
+
+| | No loud noise | Noise before | Same noise after |
+|---|---:|---:|---:|
+| English | 15.0 | 76.8 | 76.8 |
+| Hindi | 10.6 | 25.0 | 26.3 |
+| Tamil | 32.5 | 60.0 | 39.2 |
+| Bengali | 2.3 | 3.6 | 1.3 |
+
+- English suffered most, and Bengali showed no clear harm.
+- **Correction, 28 December:** we first wrote that noise before is slightly worse than noise after, by 5 letters in 100. That gap comes almost entirely from Tamil. Without Tamil it is 0.3 (range -1.0 to 2.2), so we no longer claim it.
+
+`paired.py` checks every saved score and makes these comparisons. The language split was looked at after the results were in.
 
 The follow-up (`harder.py`) was planned after seeing the main result and uses one voice. Its voice level was chosen from the quiet clips only.
 
@@ -40,6 +55,7 @@ uv run run.py --first 1      # small trial
 uv run run.py                # main test, about ₹41
 uv run harder.py             # follow-up with a buried voice, about ₹11
 uv run page.py               # build docs/index.html from both
+uv run paired.py out/harder-rows.json   # check the scores and compare by language, offline
 uv run python -m unittest    # offline tests, no key needed
 ```
 
@@ -55,4 +71,4 @@ To try another voice model, pass `--model` and `--speakers`, for example `--mode
 
 ## Who wrote it
 
-The repository owner, with an AI coding agent (Claude). All the code here was written during the hackathon, from 25 December 2026. The idea is older; no earlier code is reused.
+The repository owner, with AI coding agents (Claude and Codex). All the code here was written during the hackathon, from 25 December 2026. The idea is older; no earlier code is reused.
