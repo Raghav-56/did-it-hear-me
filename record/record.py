@@ -25,17 +25,25 @@ OUT = HERE / "out"
 
 # What is on panna/panna/check_page.jpg, with one word said wrong on purpose (नीली, blue, read as नई, new).
 READ = (
+    "नीली किताब। "
     "रविवार की सुबह मीरा पुरानी किताबों की दुकान में गई। वहाँ एक कोने में धूल से ढकी एक नई किताब रखी थी। "
     "उसने किताब उठाई, धूल झाड़ी और पहला पन्ना खोला। "
     "पन्ने पर किसी ने पेंसिल से लिखा था, रोज़ एक पन्ना पढ़ना, पर ज़ोर से पढ़ना। मीरा मुस्कुराई। "
     "उस रात उसने दादी को पहला पन्ना पढ़कर सुनाया। दादी ने आँखें बंद कर लीं और कहा, कल दूसरा पन्ना सुनाना।"
 )
-# Written before the question is known, so it tells the whole page back.
-ANSWER = (
-    "Meera went to an old bookshop on Sunday morning, and found a blue book in a corner, covered in dust. "
-    "Someone had written in pencil: read one page every day, but read it aloud. "
-    "That night she read the first page to her grandmother."
-)
+# The questions are Sarvam 105B's own and not known beforehand, so there is an answer for each part of the page.
+ANSWERS = {
+    "written": "Someone had written in pencil: read one page every day, but read it aloud.",
+    "found": "In an old bookshop, she found a blue book in a corner, covered in dust. She picked it up and opened the first page.",
+    "grandmother": "That night she read the first page to her grandmother. Her grandmother closed her eyes and said, read me the second page tomorrow.",
+}
+
+
+def answer_for(question: str) -> str:
+    if "लिख" in question or "पेंसिल" in question:
+        return "written"
+    return "grandmother" if "दादी" in question or "रात" in question else "found"
+
 
 # A microphone the script can speak into: a faint room, plus whatever __say plays.
 MIC = """
@@ -94,7 +102,7 @@ async def voices(play, base: str) -> dict:
     """The reader's voice, made by Panna's own Bulbul calls, as a separate visitor."""
     other = await play.request.new_context(base_url=base)
     made = {}
-    for name, language, text in (("read", "hi-IN", READ), ("answer", "en-IN", ANSWER)):
+    for name, language, text in (("read", "hi-IN", READ), *((k, "en-IN", v) for k, v in ANSWERS.items())):
         reply = await other.post("/api/pages", data={"text": text, "language": language})
         assert reply.ok, await reply.text()
         page = await reply.json()
@@ -136,12 +144,19 @@ async def take(base: str, allow_demo: bool) -> None:
         cdp = await context.new_cdp_session(page)
         frames, marks, said, t0, on = [], {}, [], time.monotonic(), True
         shots = Path(tempfile.mkdtemp(prefix="panna-frames-"))
+        # Some versions of Chromium ignore device_scale_factor here, so ask for the size outright.
+        size = {"x": 0, "y": 0, "width": 1280, "height": 720, "scale": 1}
+        first = await cdp.send("Page.captureScreenshot", {"format": "png"})
+        wide = int.from_bytes(base64.b64decode(first["data"])[16:20], "big")
+        if wide < 1920:
+            size["scale"] = 1920 / wide
+        clip = {} if wide >= 1920 else {"clip": size}
         now = lambda: round(time.monotonic() - t0, 3)  # noqa: E731
 
         async def film():
             while on:
                 at = now()
-                shot = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 92})
+                shot = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 92, **clip})
                 file = shots / f"{len(frames):05}.jpg"
                 file.write_bytes(base64.b64decode(shot["data"]))
                 frames.append((at, file))
@@ -210,7 +225,7 @@ async def take(base: str, allow_demo: bool) -> None:
             await press("text=Answer aloud")
             marks["answer"] = now()
             await page.wait_for_timeout(900)
-            await say("answer")
+            await say(answer_for(found["question"]))
             await press("text=That is my answer")
             marks["answered"] = now()
             # Prism either grades the answer (.level) or, when unsure, asks the reader whether they remembered it.
