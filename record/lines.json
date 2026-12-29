@@ -1,6 +1,7 @@
 [
  {"id": "neeli", "lang": "hi-IN", "voice": "priya", "say": "नीली।", "caption": "Neeli. Blue."},
  {"id": "caught", "lang": "en-IN", "voice": "ratan", "say": "The page says blue. He read new. One planned slip, and Kaan caught it."},
+ {"id": "problem", "lang": "en-IN", "voice": "ishita", "say": "You finish a page, and a week later, you can't say what was on it. Reading it aloud helps, if someone's listening."},
  {"id": "name", "lang": "hi-IN", "voice": "shubh", "say": "इसका नाम है, कान।", "caption": "It's called Kaan. That's Hindi for ear."},
  {"id": "photo", "lang": "en-IN", "voice": "ratan", "say": "Take a photo of any printed page, and Sarvam's Document AI turns it into text."},
  {"id": "hi", "lang": "hi-IN", "voice": "priya", "say": "हिन्दी में पढ़िए।", "caption": "Read in Hindi."},
