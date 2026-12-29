@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=e5027ce8";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=a6cafc4c";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -935,7 +935,7 @@ function stuck(error, again) {
   if (!(error.message in t("errors"))) console.error(error);
   document.body.dataset.screen = "stuck";
   main.replaceChildren(
-    h("div.narrow", {}, h("section.sheet", { role: "alert" }, h("div.ribbon"), h("h1.title", {}, t("stuck")), h("p", {}, errorText(error)), h("div.row", {}, button(t("retry"), held(again), "go")))),
+    h("div.narrow", {}, h("section.sheet", { role: "alert" }, h("div.ribbon"), h("h1.title", {}, t("stuck")), h("p", {}, errorText(error)), h("div.row", {}, button(t("retry"), held(again), "go"), start && button(t("home"), () => go("#/"))))),
   );
 }
 
