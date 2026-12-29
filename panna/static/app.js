@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=dede7143";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=5a2cdbcc";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -335,7 +335,7 @@ async function home(here) {
         "div.wrap.how",
         {},
         h("section", {}, h("h2", {}, t("ears")), h("dl", {}, t("ears_list").map(([name, does]) => h("div", {}, h("dt", {}, name), h("dd", {}, does))))),
-        h("section", {}, h("h2", {}, t("how_well")), h("p", {}, t("how_well_text")), h("p", {}, h("a", { href: "https://github.com/Raghav-56/kaan" }, t("source")))),
+        h("section", {}, h("h2", {}, t("how_well")), h("dl.score", {}, t("scores").map(([figure, of]) => h("div", {}, h("dt", {}, figure), h("dd", {}, of)))), h("p", {}, t("how_well_text")), h("p", {}, h("a", { href: "https://github.com/Raghav-56/kaan" }, t("source")))),
       ),
       h(
         "div.closing",
@@ -919,7 +919,7 @@ async function recall(here, pageId) {
 function header() {
   const other = current === "en" ? "hi" : "en";
   $("top").replaceChildren(
-    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Kaan, ${t("home")}` }, h("span.hang", {}, "कान")),
+    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Kaan, ${t("home")}` }, h("span.hang", {}, "कान"), h("span.latin", { lang: "en" }, "Kaan")),
     button(INTERFACES[other], async () => {
       useInterface(other);
       header();
