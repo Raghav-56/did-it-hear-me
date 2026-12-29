@@ -69,6 +69,7 @@ To try another voice model, pass `--model` and `--speakers`, for example `--mode
 - The voices are synthetic and the noise is plain hiss.
 - The sentences were written by an AI and need a check by native Tamil and Bengali readers.
 - We can only see what Saaras writes, not why.
+- These results counted a missing transcript as an empty one, and the saved answers can't tell the two apart. Sarvam's documentation says the field is always present. The code now stops with an error if it isn't.
 
 ## Who wrote it
 

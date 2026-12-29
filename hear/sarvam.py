@@ -14,6 +14,12 @@ RUPEES = {"bulbul:v3": 3.0, "bulbul:v4-flash": 2.0}  # per 1,000 characters, pay
 STT_RUPEES = 0.49                                     # per minute
 
 
+def _transcript(response):
+    if not isinstance(response, dict) or not isinstance(response.get("transcript"), str):
+        raise ValueError("Expected a string transcript in the speech-to-text result")
+    return response["transcript"]
+
+
 class Sarvam:
     def __init__(self, cache=".cache", key=None, send=None):
         self.key = key or os.environ.get("SARVAM_API_KEY")
@@ -61,6 +67,6 @@ class Sarvam:
             parts = [f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
             parts += [f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="clip.wav"\r\nContent-Type: audio/wav\r\n\r\n'.encode(), wav, f"\r\n--{edge}--\r\n".encode()]
             answer = self.send("/speech-to-text", b"".join(parts), f"multipart/form-data; boundary={edge}")
-            return json.dumps({"transcript": answer.get("transcript") or ""}, ensure_ascii=False).encode()
+            return json.dumps({"transcript": _transcript(answer)}, ensure_ascii=False).encode()
 
-        return json.loads(self._cached(name, make))["transcript"]
+        return _transcript(json.loads(self._cached(name, make)))
