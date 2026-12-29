@@ -122,7 +122,7 @@ main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inlin
    Devanagari letters hang from a headline. Here the name's own headline runs on across
    the page. The numbers are the bar of these letters at this weight, in ems. */
 .hang { font: 750 1em/1 "Name", "Anek", sans-serif; position: relative; display: inline-block; }
-.hang::after { content: ""; position: absolute; left: calc(100% - 0.06em); top: 0.018em; width: 100vw; height: 0.119em; background: currentColor; }
+.hang::after { content: ""; position: absolute; left: calc(100% - 0.06em); top: 0.014em; width: 100vw; height: 0.123em; background: currentColor; pointer-events: none; }
 
 /* --- home --- */
 [data-screen="home"] main { width: 100%; padding: 0; }
@@ -223,7 +223,8 @@ body:not([data-screen="home"]) .mark .latin, body:not([data-screen="home"]) .mar
 .score dt { font-size: 3.5rem; font-weight: 700; font-stretch: 80%; line-height: 1.1; }
 
 .closing { background: var(--cloth-deep); padding-block: 5rem 4.5rem; overflow: clip; }
-.closing .hang { font-size: clamp(9rem, 27vw, 22rem); color: var(--page); margin: 0 0 -0.2em -0.02em; }
+.closing .hang { font-size: clamp(9rem, 27vw, 22rem); color: var(--page); margin: 0 0 -0.2em -0.02em; pointer-events: none; }
+.closing .means, .closing .acts { position: relative; z-index: 1; }
 .means { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; font-stretch: 88%; color: var(--on-cloth); margin-block: 1.5rem 1.75rem; }
 
 /* --- after reading --- */
