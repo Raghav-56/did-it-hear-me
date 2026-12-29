@@ -213,7 +213,9 @@ async def take(base: str, allow_demo: bool) -> None:
             await say("answer")
             await press("text=That is my answer")
             marks["answered"] = now()
-            await page.wait_for_selector(".level", timeout=60_000)
+            # Prism either grades the answer (.level) or, when unsure, asks the reader whether they remembered it.
+            verdict = page.locator(".level").or_(page.get_by_role("button", name="Yes, I did"))
+            await verdict.first.wait_for(timeout=60_000)
             marks["verdict"] = now()
             await page.wait_for_timeout(5000)
             found["verdict"] = await page.inner_text("main")
