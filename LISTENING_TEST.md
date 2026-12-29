@@ -75,10 +75,10 @@ To try another voice model, pass `--model` and `--speakers`, for example `--mode
 ## Limits
 
 - The voices are synthetic and the noise is plain hiss.
-- The sentences were written by an AI and need a check by native Tamil and Bengali readers.
+- The sentences were machine-written and need a check by native Tamil and Bengali readers.
 - We can only see what Saaras writes, not why.
 - These results counted a missing transcript as an empty one, and the saved answers can't tell the two apart. Sarvam's documentation says the field is always present. The code now stops with an error if it isn't.
 
-## Who wrote it
+## When it was written
 
-The repository owner, with AI coding agents (Claude and Codex). All the code here was written during the hackathon, from 25 December 2026. The idea is older; no earlier code is reused.
+All the code here was written during the hackathon, from 25 December 2026. The idea is older; no earlier code is reused.

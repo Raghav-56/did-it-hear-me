@@ -10,7 +10,7 @@
 spent, and stops by itself at Rs 260. Everything Saaras wrote is saved in results/, so a
 change to how Kaan marks words can be scored again without calling Sarvam.
 
-The four pages were written in English for this test, by Claude, and put into ten languages
+The four pages were written in English for this test and put into ten languages
 by Mayura. For dev and held-out it was asked for everyday language, which came back with many
 English words left in English letters, harder than most books. All the readers are Bulbul's synthetic voices. For each page and voice there are
 three readings:

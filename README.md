@@ -67,6 +67,6 @@ On Windows, type `python` instead of `python3`. The app is in `panna/`, its firs
 
 The listening test and the video's narration use Bulbul v3.
 
-## Who wrote it
+## Licence
 
-The repository owner, with AI coding agents. The app and the video were made with Claude, the listening test with Claude and Codex, and OpenAI models reviewed the accuracy and the copy. The app's code is under the [MIT licence](panna/LICENSE).
+The app's code is under the [MIT licence](panna/LICENSE).
