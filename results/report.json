@@ -1,0 +1,83 @@
+{
+ "clips": 512,
+ "voices": {
+  "faint": {
+   "conditions": {
+    "quiet": {
+     "word_error": 0.01953125,
+     "char_error": 0.006830357142857142,
+     "heard_nothing": 0.0
+    },
+    "before": {
+     "word_error": 0.01953125,
+     "char_error": 0.006830357142857142,
+     "heard_nothing": 0.0
+    },
+    "after": {
+     "word_error": 0.017299107142857144,
+     "char_error": 0.005580357142857142,
+     "heard_nothing": 0.0
+    },
+    "over": {
+     "word_error": 0.6121589781746032,
+     "char_error": 0.5649671546587398,
+     "heard_nothing": 0.046875
+    }
+   },
+   "before_minus_quiet": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "sentences": 32
+   },
+   "before_minus_after": {
+    "mean": 0.00125,
+    "low": 0.0,
+    "high": 0.00375,
+    "sentences": 32
+   }
+  },
+  "normal": {
+   "conditions": {
+    "quiet": {
+     "word_error": 0.024330357142857143,
+     "char_error": 0.007955253322259135,
+     "heard_nothing": 0.0
+    },
+    "before": {
+     "word_error": 0.0296875,
+     "char_error": 0.008943625415282392,
+     "heard_nothing": 0.0
+    },
+    "after": {
+     "word_error": 0.0296875,
+     "char_error": 0.008943625415282392,
+     "heard_nothing": 0.0
+    },
+    "over": {
+     "word_error": 0.11588541666666666,
+     "char_error": 0.07752869624123464,
+     "heard_nothing": 0.0
+    }
+   },
+   "before_minus_quiet": {
+    "mean": 0.0009883720930232557,
+    "low": 0.0,
+    "high": 0.0026017441860465115,
+    "sentences": 32
+   },
+   "before_minus_after": {
+    "mean": 0.0,
+    "low": 0.0,
+    "high": 0.0,
+    "sentences": 32
+   }
+  }
+ },
+ "tts": "bulbul:v3",
+ "stt": "saaras:v4",
+ "speakers": [
+  "shubh",
+  "ishita"
+ ]
+}

@@ -40,6 +40,7 @@ def main():
     result = {"voice_db": db, "room_db": sound.ROOM_DB,
               "char_error": {c: sum(r["char_error"] for r in rows if r["condition"] == c) / len(quiet) for c in ("quiet", "before", "after")},
               "before_minus_quiet": score.paired(rows, "before", "quiet"), "before_minus_after": score.paired(rows, "before", "after")}
+    Path("out").mkdir(exist_ok=True)
     Path("out/harder-rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1))
     Path("out/harder.json").write_text(json.dumps(result, indent=1))
     print(json.dumps(result, indent=1), f"\n{client.calls} new API calls")
