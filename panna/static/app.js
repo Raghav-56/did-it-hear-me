@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=0dccb2d9";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=dede7143";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -268,7 +268,7 @@ async function home(here) {
   const showSample = () => {
     opening?.stop();
     opening = openingPage(chosen);
-    holder.replaceChildren(opening.sheet, h("div.row.under", {}, button(t("read_this"), held(() => begin()))));
+    holder.replaceChildren(opening.sheet);
     letters.forEach((node, i) => node.setAttribute("aria-pressed", String(start.languages[i].code === chosen)));
     parts.replaceChildren(...story(chosen));
     opening.play();
@@ -327,7 +327,7 @@ async function home(here) {
       h(
         "section.chart",
         { "aria-labelledby": "chart-title" },
-        h("div.wrap", {}, h("h2", { id: "chart-title" }, t("sample_in")), h("div.tongues", {}, letters, button([h("span.letter.plus", { "aria-hidden": "true" }), h("span.name", {}, t("own_page"))], () => go("#/add"), "tongue.own"))),
+        h("div.wrap", {}, h("div.row.pick", {}, h("h2", { id: "chart-title" }, t("sample_in")), button(t("read_this"), held(() => begin()))), h("div.tongues", {}, letters, button([h("span.letter.plus", { "aria-hidden": "true" }), h("span.name", {}, t("own_page"))], () => go("#/add"), "tongue.own"))),
       ),
       mine || null,
       h("div.white", {}, parts),
