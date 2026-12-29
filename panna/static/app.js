@@ -130,6 +130,94 @@ const splitForPreview = (text) =>
 
 let watchNext = null; // the sound for an example that was asked for on the home page
 
+// The same slip in every language: the story says blue, the reader said new.
+const SLIPS = {
+  "hi-IN": ["नीली", "नई"],
+  "bn-IN": ["নীল", "নতুন"],
+  "mr-IN": ["निळे", "नवे"],
+  "te-IN": ["నీలం", "కొత్త"],
+  "ta-IN": ["நீலப்", "புதிய"],
+  "gu-IN": ["ભૂરું", "નવું"],
+  "kn-IN": ["ನೀಲಿ", "ಹೊಸ"],
+  "ml-IN": ["നീല", "പുതിയ"],
+  "pa-IN": ["ਨੀਲੀ", "ਨਵੀਂ"],
+  "od-IN": ["ନୀଳ", "ନୂଆ"],
+  "en-IN": ["blue", "new"],
+};
+
+// One letter to stand for each language, as on a school alphabet chart. Marathi's own ळ, since अ is taken.
+const LETTERS = {
+  "hi-IN": "अ", "bn-IN": "অ", "mr-IN": "ळ", "te-IN": "అ", "ta-IN": "அ", "gu-IN": "અ",
+  "kn-IN": "ಅ", "ml-IN": "അ", "pa-IN": "ੳ", "od-IN": "ଅ", "en-IN": "A",
+};
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** The first page, which shows by itself what a reading looks like: words take ink, and one slip is marked. */
+function openingPage(code) {
+  const sample = start.samples[code];
+  const [printed, spoken] = SLIPS[code];
+  const { text, nodes } = layOut(splitForPreview(sample.text));
+  const ribbon = h("div.ribbon");
+  const first = text.firstElementChild.querySelectorAll(".w").length;
+  const slip = [...nodes].findIndex((node) => node.textContent.startsWith(printed));
+  const word = (own, meaning) => [h("b", { lang: code }, own), code === "en-IN" ? "" : ` (${meaning})`];
+  const caption = h("p.caption", {}, h("span", {}, t("page_says"), " ", word(printed, t("blue"))), h("span", {}, t("reader_said"), " ", word(spoken, t("new"))));
+  const sheet = h("article.sheet.preview.opening", {}, ribbon, h("h2", { lang: code }, sample.title), text, caption);
+  text.lang = code;
+
+  const inked = (i, fresh) => {
+    nodes[i].className = `w ${i === slip ? "miss" : "ok"}${fresh ? " fresh" : ""}`;
+    if (i !== slip) return;
+    nodes[i].append(h("span.said", { "aria-hidden": "true" }, spoken));
+    caption.classList.add("shown");
+  };
+  const moveTo = (i) => ribbon.style.setProperty("--to", `${nodes[i].getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + 10}px`);
+
+  let playing = true;
+  const settle = () => {
+    playing = false;
+    for (let i = 0; i < first; i++) if (nodes[i].className === "w") inked(i, false);
+    moveTo(first - 1);
+  };
+  const play = async () => {
+    await document.fonts.ready;
+    if (calm.matches) return settle();
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    await wait(700);
+    for (let i = 0; i < first && playing && sheet.isConnected; i++) {
+      moveTo(i);
+      inked(i, true);
+      await wait(i === slip ? 1300 : 90 + 16 * nodes[i].textContent.length);
+    }
+  };
+  return { sheet, play, stop: () => (playing = false) };
+}
+
+/** What happens to a page, told with pieces of the page itself. */
+function story(code) {
+  const words = splitForPreview(start.samples[code].text.split("\n")[0]);
+  const [printed, spoken] = SLIPS[code];
+  const slip = words.findIndex((w) => w.text.startsWith(printed));
+  const ends = (w) => /[।.]$/.test(w.text);
+  let from = slip;
+  while (from > 0 && !ends(words[from - 1])) from--;
+  let to = slip;
+  while (to < words.length - 1 && !ends(words[to])) to++;
+  const piece = (list, ink) => {
+    const { text, nodes } = layOut(list);
+    nodes.forEach((node, i) => ink(i) && node.classList.add("ok"));
+    text.lang = code;
+    return h("div.piece.preview", { lang: code }, text);
+  };
+  const part = (title, body, picture) => h("section.part", {}, h("div", {}, h("h2", {}, t(title)), h("p", {}, t(body))), picture);
+  return [
+    part("while_reading", "while_reading_text", piece(words.slice(0, from), (i) => i < Math.ceil(from * 0.6))),
+    part("when_slip", "when_slip_text", h("div.piece.pair", { lang: code }, h("span.w.miss", {}, printed, h("span.said", {}, spoken)))),
+    part("days_later", "days_later_text", h("div.piece", {}, h("p.asked", {}, t("story_question")), piece(words, (i) => i >= from && i <= to))),
+  ];
+}
+
 async function home(here) {
   const [fresh, pages] = await Promise.all([api("/start"), api("/pages")]);
   if (!here()) return;
@@ -137,37 +225,58 @@ async function home(here) {
   let chosen = localStorage.getItem("panna.sample") || "hi-IN";
   if (!start.samples[chosen]) chosen = "hi-IN";
 
-  const holder = h("div.compact");
-  const tongues = h("div.tongues");
+  let opening = null;
+  let busy = false;
+  leave = () => opening?.stop();
+
   const begin = async (watching = false) => {
+    if (busy) return;
+    busy = true;
     const sample = start.samples[chosen];
     // Sound may only start inside a tap, and the page is not open yet.
-    if (watching) (watchNext = new AudioContext()).resume();
-    const page = await api("/pages", { method: "POST", json: { ...sample, language: chosen, label: sample.title, title: undefined } });
-    go(`#/page/${page.id}`);
+    const sound = watching ? new AudioContext() : null;
+    sound?.resume();
+    try {
+      const page = await api("/pages", { method: "POST", json: { ...sample, language: chosen, label: sample.title, title: undefined } });
+      if (!here()) return sound?.close();
+      watchNext = sound;
+      go(`#/page/${page.id}`);
+    } catch (error) {
+      sound?.close();
+      throw error;
+    } finally {
+      busy = false;
+    }
   };
-  const showSample = () => {
-    const sample = start.samples[chosen];
-    const { text } = layOut(splitForPreview(sample.text));
-    holder.replaceChildren(
-      h("article.sheet.preview", { lang: chosen }, h("div.ribbon"), h("h1", {}, sample.title), text, h("div.row", { style: "margin-top:1.75rem" }, button(t("read_this"), held(() => begin()), "go"))),
-    );
-    tongues.replaceChildren(
-      ...start.languages.map((l) =>
-        button(l.own_name, () => {
-          chosen = l.code;
-          localStorage.setItem("panna.sample", chosen);
-          showSample();
-        }, "tongue", { lang: l.code, "aria-pressed": String(l.code === chosen), "aria-label": l.name }),
-      ),
-    );
-  };
-  showSample();
+  const watch = () => button(t("watch_slip"), held(() => begin(true)), "go.call");
+  const addOne = () => button(t("add_page"), () => go("#/add"), "plain");
 
-  const read = Math.min(1, start.pages_read / start.goal);
+  const holder = h("div.compact.holder");
+  const parts = h("div.wrap.parts");
+  const letters = start.languages.map((l) =>
+    button(
+      [h("span.letter", { "aria-hidden": "true" }, LETTERS[l.code]), h("span.name", {}, l.own_name)],
+      () => {
+        chosen = l.code;
+        localStorage.setItem("panna.sample", chosen);
+        showSample();
+      },
+      "tongue",
+      { lang: l.code, "aria-label": l.name === l.own_name ? l.name : `${l.own_name}, ${l.name}` },
+    ),
+  );
+  const showSample = () => {
+    opening?.stop();
+    opening = openingPage(chosen);
+    holder.replaceChildren(opening.sheet, h("div.row.under", {}, button(t("read_this"), held(() => begin()))));
+    letters.forEach((node, i) => node.setAttribute("aria-pressed", String(start.languages[i].code === chosen)));
+    parts.replaceChildren(...story(chosen));
+    opening.play();
+  };
+
   const edge = h("div.edge", { role: "img", "aria-label": t("pages_of", start.pages_read, start.goal) }, start.pages_read ? h("i") : null);
   edge.style.setProperty("--leaf", `${Math.max(3, Math.min(12, 304 / start.goal))}px`);
-  edge.style.setProperty("--read", `${read * 100}%`);
+  edge.style.setProperty("--read", `${Math.min(1, start.pages_read / start.goal) * 100}%`);
 
   const setGoal = async () => {
     const wanted = Number(prompt(t("goal_prompt"), start.goal));
@@ -176,38 +285,67 @@ async function home(here) {
     await show();
   };
 
+  const mine = pages.length > 0 &&
+    h(
+      "div.wrap.mine",
+      {},
+      h(
+        "section.shelf",
+        {},
+        h("h2", {}, t("your_pages")),
+        h("ul", {}, pages.map((page) => h("li", {}, h("a", { href: `#/page/${page.id}` }, h("strong", { lang: page.language }, nameOf(page)), h("span", {}, page.report?.accuracy != null ? t("read_as_printed", percent(page.report.accuracy)) : t("not_read_yet")))))),
+      ),
+      h(
+        "section.goal",
+        {},
+        h("h2", {}, t("your_book")),
+        edge,
+        h("p", {}, t("pages_of", start.pages_read, start.goal)),
+        start.streak ? h("p", {}, t("streak", start.streak)) : null,
+        button(t("change_goal"), held(setGoal)),
+      ),
+    );
+
   main.replaceChildren(
     h(
-      pages.length ? "div.home.returning" : "div.home",
+      "div.home",
       {},
-      h("div.lede", {}, h("h1", {}, t("tagline")), pages.length ? null : h("p", {}, t("intro")), h("div.row", {}, button(t("watch_slip"), held(() => begin(true)), "go"))),
-      h("div.stack", { style: "justify-items:stretch" }, h("div.tongues-row", {}, h("p", { style: "margin-bottom:.25rem" }, t("sample_in")), tongues), holder),
       h(
-        "div.side",
+        "div.wrap.hero",
         {},
-        pages.length > 0 && h("section", {}, h("h2", {}, start.due ? t("recall_due", start.due) : t("recall_none")), start.due ? button(t("recall_now"), () => go("#/recall"), "go") : null),
-        h("section", {}, button(t("add_page"), () => go("#/add"), start.due ? "plain" : "go")),
-        pages.length > 0 && h(
-          "section",
+        h(
+          "div.lede",
           {},
-          h("h2", {}, t("your_book")),
-          edge,
-          h("p", {}, t("pages_of", start.pages_read, start.goal)),
-          start.streak ? h("p", {}, t("streak", start.streak)) : null,
-          button(t("change_goal"), held(setGoal)),
+          h("h1", {}, h("span", {}, t("tagline")), " ", h("span", {}, t("tagline_2"))),
+          h("p", {}, t("intro")),
+          start.due ? h("div.row.today", {}, h("strong", {}, t("recall_due", start.due)), button(t("recall_now"), () => go("#/recall"), "go")) : null,
+          h("div.row.acts", {}, watch(), addOne()),
+          h("p.aside", {}, t("watch_note")),
         ),
+        holder,
       ),
-      pages.length
-        ? h(
-            "section.shelf",
-            {},
-            h("h2", {}, t("your_pages")),
-            h("ul", {}, pages.map((page) => h("li", {}, h("a", { href: `#/page/${page.id}` }, h("strong", { lang: page.language }, nameOf(page)), h("span", {}, page.report?.accuracy != null ? t("read_as_printed", percent(page.report.accuracy)) : t("not_read_yet")))))),
-          )
-        : null,
-      h("footer", {}, h("p", {}, t("privacy")), pages.length ? button(t("forget"), held(forget)) : null),
+      h(
+        "section.chart",
+        { "aria-labelledby": "chart-title" },
+        h("div.wrap", {}, h("h2", { id: "chart-title" }, t("sample_in")), h("div.tongues", {}, letters, button([h("span.letter.plus", { "aria-hidden": "true" }), h("span.name", {}, t("own_page"))], () => go("#/add"), "tongue.own"))),
+      ),
+      mine || null,
+      h("div.white", {}, parts),
+      h(
+        "div.wrap.how",
+        {},
+        h("section", {}, h("h2", {}, t("ears")), h("dl", {}, t("ears_list").map(([name, does]) => h("div", {}, h("dt", {}, name), h("dd", {}, does))))),
+        h("section", {}, h("h2", {}, t("how_well")), h("p", {}, t("how_well_text")), h("p", {}, h("a", { href: "https://github.com/Raghav-56/kaan" }, t("source")))),
+      ),
+      h(
+        "div.closing",
+        {},
+        h("div.wrap", {}, h("p.hang", { lang: "hi", "aria-hidden": "true" }, "कान"), h("p.means", {}, t("means")), h("div.row.acts", {}, watch(), addOne())),
+      ),
+      h("footer.wrap", {}, h("p", {}, t("privacy")), pages.length ? button(t("forget"), held(forget)) : null),
     ),
   );
+  showSample();
 }
 
 const nameOf = (page) => [page.book, page.label].filter(Boolean).join(", ") || language(page.language).own_name;
@@ -242,10 +380,13 @@ async function add() {
   leave = () => (here = false);
 
   const take = button(t("take_photo"), () => photo.click(), "go");
-  photo.onchange = async () => {
+  photo.onchange = () => {
     const [file] = photo.files;
     photo.value = "";
-    if (!file) return;
+    scan(file);
+  };
+  const scan = async (file) => {
+    if (!file || take.disabled) return;
     take.disabled = true;
     status.textContent = t("reading_photo");
     status.classList.add("busy");
@@ -280,11 +421,20 @@ async function add() {
     go(`#/page/${page.id}`);
   };
 
+  const place = h("div.place", {}, take, h("p.soft", {}, t("drop_here")), status, photo);
+  place.addEventListener("dragover", (event) => (event.preventDefault(), place.classList.add("over")));
+  place.addEventListener("dragleave", () => place.classList.remove("over"));
+  place.addEventListener("drop", (event) => {
+    event.preventDefault();
+    place.classList.remove("over");
+    scan(event.dataTransfer.files[0]);
+  });
+
   const sheet = h("section.sheet", { lang: code });
   sheet.append(
-    h("h1", { style: "font:600 1.75rem/1.2 Anek,sans-serif;margin:0" }, t("add_title")),
+    h("h1.title", {}, t("add_title")),
     h("label.field", {}, t("page_language"), languageSelect(code, (value) => (sheet.lang = code = value))),
-    h("div.row", {}, take, photo, status),
+    place,
     h("label.field", {}, prompt, area),
     h("label.field", {}, h("span", {}, t("book_name"), " ", h("small", {}, t("optional"))), book),
     h("label.field", {}, h("span", {}, t("page_name"), " ", h("small", {}, t("optional"))), label),
@@ -769,7 +919,7 @@ async function recall(here, pageId) {
 function header() {
   const other = current === "en" ? "hi" : "en";
   $("top").replaceChildren(
-    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Kaan, ${t("home")}` }, "कान"),
+    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Kaan, ${t("home")}` }, h("span.hang", {}, "कान")),
     button(INTERFACES[other], async () => {
       useInterface(other);
       header();
@@ -779,6 +929,15 @@ function header() {
   document.querySelector(".banner")?.remove();
   const banner = start.demo ? t("demo_banner") : start.ready ? null : t("no_key_banner");
   if (banner) $("top").after(h("p.banner", { role: "note" }, banner));
+}
+
+/** A screen that could not open says why, in place, and offers the way on. */
+function stuck(error, again) {
+  if (!(error.message in t("errors"))) console.error(error);
+  document.body.dataset.screen = "stuck";
+  main.replaceChildren(
+    h("div.narrow", {}, h("section.sheet", { role: "alert" }, h("div.ribbon"), h("h1.title", {}, t("stuck")), h("p", {}, errorText(error)), h("div.row", {}, button(t("retry"), held(again), "go")))),
+  );
 }
 
 let visit = 0;
@@ -791,6 +950,7 @@ async function show() {
   hush();
   leave = () => {};
   const [, screen, id, more] = location.hash.split("/");
+  document.body.dataset.screen = screen || "home";
   try {
     if (screen === "add") await add();
     else if (screen === "recall") await recall(here);
@@ -799,7 +959,7 @@ async function show() {
     else await home(here);
   } catch (error) {
     if (error.message === "no_page") return go("#/");
-    complain(error);
+    if (here()) stuck(error, show);
   }
   scrollTo(0, 0);
 }
@@ -808,13 +968,23 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !drawer.hidden) drawer.querySelector(".shut").click();
 });
 
-start = await api("/start").catch((error) => (complain(error), null));
-if (start) {
-  useInterface(current);
+async function open() {
+  try {
+    start = await api("/start");
+  } catch (error) {
+    return stuck(error, open);
+  }
   header();
-  addEventListener("hashchange", async () => {
-    await show();
-    main.focus({ preventScroll: true });
-  });
+  if (!opened) {
+    opened = true;
+    addEventListener("hashchange", async () => {
+      await show();
+      main.focus({ preventScroll: true });
+    });
+  }
   await show();
 }
+
+let opened = false;
+useInterface(current);
+await open();

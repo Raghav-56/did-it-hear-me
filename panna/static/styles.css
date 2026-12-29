@@ -7,6 +7,9 @@
 @font-face { font-family: "Anek"; src: url("/fonts/anek-latin.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; unicode-range: U+0-2FF, U+2000-206F, U+20B9; }
 @font-face { font-family: "Anek"; src: url("/fonts/anek-devanagari.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+900-97F, U+200C-200D, U+25CC; }
 
+/* The name alone, set by itself so that its headline can be drawn on. */
+@font-face { font-family: "Name"; src: url("/fonts/anek-devanagari.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
 @font-face { font-family: "Page"; src: url("/fonts/page-latin.woff2") format("woff2"); font-display: swap; unicode-range: U+0-2FF, U+2000-206F, U+20B9; }
 @font-face { font-family: "Page"; src: url("/fonts/page-devanagari.woff2") format("woff2"); font-display: swap; unicode-range: U+900-97F, U+200C-200D, U+25CC; }
 @font-face { font-family: "Page Marathi"; src: url("/fonts/page-marathi.woff2") format("woff2"); font-display: swap; unicode-range: U+900-97F, U+200C-200D, U+25CC; }
@@ -31,6 +34,7 @@
   --rule: #d5dfda;
   --marigold: #f2a516;
   --marigold-wash: #fdeecb;
+  --pencil: #8a5200; /* marigold, dark enough to read as text on the page */
   --step: 0.5rem;
   color-scheme: light;
 }
@@ -44,7 +48,8 @@ body {
   color: var(--on-cloth);
   font: 400 1.0625rem/1.5 "Anek", system-ui, sans-serif;
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
 }
 main { width: min(72rem, 100%); margin: 0 auto; padding: 1rem 1.5rem 7rem; outline: none; }
 h1, h2, h3 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
@@ -113,32 +118,107 @@ label.field small { font-weight: 400; color: var(--pale); }
 
 main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inline: auto; }
 
+/* --- the name, hanging from its line ---
+   Devanagari letters hang from a headline. Here the name's own headline runs on across
+   the page. The numbers are the bar of these letters at this weight, in ems. */
+.hang { font: 750 1em/1 "Name", "Anek", sans-serif; position: relative; display: inline-block; }
+.hang::after { content: ""; position: absolute; left: calc(100% - 0.06em); top: 0.018em; width: 100vw; height: 0.119em; background: currentColor; }
+
 /* --- home --- */
-.home { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.5rem; align-items: start; }
-.lede { grid-column: 1 / -1; max-width: 40rem; padding: 1rem 0 0.5rem; }
-.lede h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 700; font-stretch: 88%; line-height: 1.05; margin-bottom: 0.75rem; }
-.lede p { font-size: 1.1875rem; color: var(--on-cloth-soft); }
-.lede .go { margin-top: 1.25rem; background: #f2a516; color: #0a2b22; font-size: 1.125rem; }
-.lede .go:hover { background: #ffb93a; }
-.side { display: grid; gap: 2rem; }
-.side section { display: grid; gap: 0.5rem; justify-items: start; }
-.side p { color: var(--on-cloth-soft); }
-.tongues { display: flex; flex-wrap: wrap; gap: 0.25rem 1.125rem; font-family: system-ui, sans-serif; }
-.tongues button { padding: 0.25rem 0; color: var(--on-cloth-soft); border-bottom: 3px solid transparent; }
-.tongues button:hover { color: var(--page); }
-.tongues button[aria-pressed="true"] { color: var(--page); border-color: var(--marigold); }
+[data-screen="home"] { overflow-x: clip; }
+[data-screen="home"] main { width: 100%; padding: 0; }
+[data-screen="home"] #top { padding-top: 1.75rem; }
+[data-screen="home"] .mark { font-size: 2.25rem; }
+body:not([data-screen="home"]) .mark .hang::after { content: none; }
+.wrap { width: min(78rem, 100%); margin-inline: auto; padding-inline: 1.5rem; }
+[data-screen="home"] #top, [data-screen="home"] + .banner { width: min(78rem, 100%); }
+
+.hero { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; padding-block: 1.75rem 3rem; }
+.lede h1 { font-size: clamp(2.875rem, 6.4vw, 5.5rem); font-weight: 760; font-stretch: 78%; line-height: 0.98; letter-spacing: -0.012em; color: var(--page); }
+.lede h1:lang(hi) { line-height: 1.22; letter-spacing: 0; font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
+.lede h1 span { display: block; }
+.lede > p { margin-top: 1.25rem; max-width: 33rem; font-size: 1.1875rem; line-height: 1.5; color: var(--on-cloth); }
+.lede .acts { margin-top: 1.75rem; }
+.lede > .aside { margin-top: 0.625rem; font-size: 1rem; color: var(--on-cloth-soft); }
+.today { margin-top: 1.5rem; }
+.today strong { font-size: 1.25rem; font-weight: 650; }
+.today .go { background: var(--page); color: var(--cloth); }
+.today .go:hover:not(:disabled) { background: var(--on-cloth); }
+.go.call { background: var(--marigold); color: var(--ink); font-size: 1.25rem; font-weight: 650; padding: 0.9375rem 1.625rem; }
+.go.call:hover:not(:disabled) { background: #ffb93a; }
+
+.holder { min-width: 0; }
+.opening { padding-block: 2.25rem 1.75rem; }
+.opening > h2 { font: 400 1.625rem/1.4 var(--page-font, "Page", serif); margin-bottom: 0.5rem; }
+.opening .text { min-height: 12em; }
+.w .said, .pair .said { position: absolute; left: 50%; translate: -50% 0; bottom: 78%; font-size: 0.72em; line-height: 1.4; white-space: nowrap; color: var(--pencil); }
+.preview .w.miss, .pair .w { position: relative; }
+.opening .w .said { animation: pencil 0.5s ease-out; }
+@keyframes pencil { from { opacity: 0; transform: translateY(0.5em); } }
+.caption { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--pale); visibility: hidden; opacity: 0; transition: opacity 0.4s; }
+.caption.shown { visibility: visible; opacity: 1; }
+.caption b { font: 400 1.25em/1.3 var(--page-font, "Page", serif); color: var(--ink); }
+.caption span + span b { color: var(--pencil); }
+.under { justify-content: flex-end; padding-top: 0.75rem; }
+
+/* The languages, as the letters on a school alphabet chart. */
+.chart { background: var(--cloth-deep); padding-block: 1.75rem 2rem; }
+.chart h2 { font-size: 1.125rem; font-weight: 500; color: var(--on-cloth-soft); margin-bottom: 0.875rem; }
+.tongues { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border: 1px solid var(--cloth-line); border-width: 1px 0 0 1px; }
+.tongues button { position: relative; display: grid; justify-items: center; align-content: end; gap: 0.25rem; min-height: 6.75rem; padding: 0.875rem 0.25rem 0.75rem; border: 1px solid var(--cloth-line); border-width: 0 1px 1px 0; color: var(--on-cloth); }
+.tongues button:hover { background: var(--cloth); }
+.tongues button:focus-visible { z-index: 1; outline-offset: -3px; border-radius: 0; }
+.tongues .letter { font: 400 2.375rem/1.35 "Page", serif; }
+.tongues [lang="mr-IN"] .letter { font-family: "Page Marathi", "Page", serif; }
+.tongues .name { font: 400 0.9375rem/1.3 "Anek", "Page", sans-serif; color: var(--on-cloth-soft); white-space: nowrap; }
+.tongues button[aria-pressed="true"] { background: var(--page); color: var(--ink); }
+.tongues button[aria-pressed="true"] .name { color: var(--ink); }
+.tongues button[aria-pressed="true"]::before { content: ""; position: absolute; top: 0; left: 0.625rem; width: 0.75rem; height: 1.5rem; background: var(--marigold); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.375rem), 0 100%); }
+.tongues .plus { width: 2.375rem; height: 3.2rem; background: linear-gradient(currentColor 0 0) center / 1.75rem 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 1.75rem no-repeat; }
 
 /* What has been read, as the edge of a closed book: one line for each page. */
 .edge { width: 100%; height: 3.25rem; background: repeating-linear-gradient(90deg, var(--cloth-line) 0 1px, transparent 1px var(--leaf)); position: relative; }
 .edge i { position: absolute; inset: 0 auto 0 0; width: var(--read); min-width: 2px; background: repeating-linear-gradient(90deg, var(--page) 0 max(1px, calc(var(--leaf) - 1px)), var(--cloth) 0 var(--leaf)); }
 
-.shelf { grid-column: 1 / -1; }
+.mine { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2rem 4rem; align-items: start; padding-block: 3rem; }
+.goal { display: grid; gap: 0.5rem; justify-items: start; color: var(--on-cloth-soft); }
+.goal h2 { color: var(--on-cloth); }
 .shelf h2 { margin-bottom: 0.5rem; }
 .shelf ul { list-style: none; padding: 0; border-top: 1px solid var(--cloth-line); }
 .shelf li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding: 0.75rem 0; text-decoration: none; border-bottom: 1px solid var(--cloth-line); }
 .shelf li a:hover strong { text-decoration: underline; text-underline-offset: 0.25em; }
-.shelf strong { font-weight: 550; font-size: 1.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shelf strong { font-weight: 550; font-size: 1.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "Anek", "Page", sans-serif; }
 .shelf span { color: var(--on-cloth-soft); }
+
+/* The three moments of a page, on the page. */
+.white { background: var(--page); color: var(--ink); }
+.parts { padding-block: 5rem; display: grid; gap: 5rem; }
+.part { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1rem clamp(2rem, 7vw, 7rem); align-items: center; }
+.part h2 { font-size: 1.875rem; font-weight: 700; font-stretch: 88%; margin-bottom: 0.625rem; }
+.part p { color: var(--pale); font-size: 1.125rem; }
+.piece { min-width: 0; }
+.piece .text { font-size: 1.75rem; line-height: 1.85; }
+.piece p { color: inherit; font-size: inherit; }
+.pair { font: 400 clamp(4.5rem, 11vw, 9rem)/1.5 var(--page-font, "Page", serif); padding-top: 0.45em; }
+.pair .w { display: inline-block; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; line-height: 1.35; cursor: default; }
+.pair .w:hover { background: none; }
+.pair .said { font-size: 0.42em; bottom: 92%; }
+.piece .asked { font: 600 1.5rem/1.35 "Anek", sans-serif; color: var(--ink); margin-bottom: 0.75rem; }
+
+.how { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 7vw, 7rem); padding-block: 4.5rem; align-items: start; }
+.how h2 { font-size: 1.625rem; font-weight: 700; font-stretch: 88%; margin-bottom: 1rem; }
+.how p { color: var(--on-cloth); }
+.how p + p { margin-top: 1rem; }
+.how a { text-underline-offset: 0.3em; }
+.how dl { display: grid; }
+.how dl div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 0 1rem; padding-block: 0.5rem; }
+.how dt { font-weight: 650; color: var(--page); }
+.how dd { margin: 0; color: var(--on-cloth); }
+.how dl div:last-child { margin-top: 0.5rem; padding-block: 0.875rem; box-shadow: inset 0 2px 0 var(--marigold); }
+
+.closing { background: var(--cloth-deep); padding-block: 5rem 4.5rem; overflow: clip; }
+.closing .hang { font-size: clamp(9rem, 27vw, 22rem); color: var(--page); margin-left: -0.02em; }
+.means { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 600; font-stretch: 88%; color: var(--on-cloth); margin-block: 1.5rem 1.75rem; }
 
 /* --- after reading --- */
 .after { background: var(--page); color: var(--ink); margin-top: 1.5rem; border-radius: 2px 6px 6px 2px; padding: 2rem 3rem 2.25rem 5.25rem; display: grid; gap: 1.5rem; }
@@ -178,18 +258,49 @@ main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inlin
 
 #notice { position: fixed; z-index: 9; left: 50%; translate: -50% 0; top: 1rem; max-width: min(36rem, calc(100% - 2rem)); background: var(--marigold); color: var(--ink); padding: 0.75rem 1.25rem; border-radius: 0.375rem; font-weight: 550; }
 
-footer { grid-column: 1 / -1; color: var(--on-cloth-soft); display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; align-items: baseline; }
+footer { color: var(--on-cloth-soft); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1.5rem; align-items: baseline; padding-block: 1.5rem 2.5rem; }
+noscript { display: block; grid-row: 1; padding: 3rem 1.5rem; font-size: 1.25rem; }
 .narrow { max-width: 44rem; margin: 0 auto; }
 .narrow .sheet { padding-left: 3rem; display: grid; gap: 1.5rem; }
+[data-screen="stuck"] .narrow .sheet { padding-left: 5.25rem; min-height: 16rem; align-content: start; }
+.sheet > h1.title { font: 700 2rem/1.2 "Anek", sans-serif; font-stretch: 88%; margin: 0; }
+/* Where the photo goes: four corners, like a camera's frame. */
+.place { --c: var(--cloth); --l: 1.75rem; --t: 3px; display: grid; justify-items: center; align-content: center; gap: 0.75rem; min-height: 13rem; padding: 1.75rem; text-align: center;
+  background: linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--t), linear-gradient(var(--c) 0 0) 0 0 / var(--t) var(--l), linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--t), linear-gradient(var(--c) 0 0) 100% 0 / var(--t) var(--l), linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--t), linear-gradient(var(--c) 0 0) 0 100% / var(--t) var(--l), linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--t), linear-gradient(var(--c) 0 0) 100% 100% / var(--t) var(--l);
+  background-repeat: no-repeat; }
+.place.over { --c: var(--marigold); background-color: var(--marigold-wash); }
+.place .soft { max-width: 26rem; }
+.place [role="status"]:empty { display: none; }
 
 @media (max-width: 52rem) {
   main { padding: 0.5rem 0 6rem; }
-  .home { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
-  #top, .banner, .lede, .side, .shelf, .tongues-row, footer { padding-inline: 1.25rem; }
-  .returning .side { order: -1; }
-  .returning .lede { order: -2; }
+  #top, .banner, .wrap { padding-inline: 1.25rem; }
+  [data-screen="home"] #top { padding-block: 1.125rem 0.25rem; }
+  [data-screen="home"] .mark { font-size: 1.875rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 1rem 1.25rem; }
+  .lede > p { margin-top: 0.875rem; font-size: 1.0625rem; }
+  .lede .acts { margin-top: 1.125rem; gap: 0.25rem 1.25rem; }
+  .lede .go.call { flex: 1 1 100%; }
+  .holder { margin-inline: -1.25rem; }
+  .opening { padding-block: 1.5rem 1.25rem; }
+  .opening .text { min-height: 0; }
+  .opening .text p + p { display: none; }
+  .under { justify-content: flex-start; padding: 0.5rem 1.25rem 0; }
+  .chart { padding-block: 1.25rem 0; }
+  .chart .wrap { padding-inline: 0; }
+  .chart h2 { padding-inline: 1.25rem; }
+  .tongues { grid-template-columns: repeat(4, minmax(0, 1fr)); border-left: 0; }
+  .mine { grid-template-columns: minmax(0, 1fr); padding-block: 2.5rem; }
+  .parts { padding-block: 3.5rem; gap: 3.5rem; }
+  .part, .how { grid-template-columns: minmax(0, 1fr); }
+  .part { gap: 1.5rem; }
+  .piece .text { font-size: 1.4375rem; }
+  .how { padding-block: 3.5rem; }
+  .how dl div { grid-template-columns: 7rem minmax(0, 1fr); }
+  .closing { padding-block: 3.5rem; }
   .sheet, .after { border-radius: 0; padding: 1.75rem 1.25rem 2rem 3.25rem; }
   .narrow .sheet { padding-left: 1.25rem; }
+  [data-screen="stuck"] .narrow .sheet { padding-left: 3.25rem; }
   .ribbon { left: 1rem; width: 1rem; }
   #notice { left: 1rem; right: 1rem; translate: none; max-width: none; }
   .bar { padding: 0.75rem 1.25rem; border-radius: 0; margin-top: 0; }
