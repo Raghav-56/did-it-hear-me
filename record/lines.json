@@ -13,7 +13,7 @@
  {"id": "follow", "lang": "en-IN", "voice": "ratan", "say": "Saaras hears every word, and the page takes ink as you read."},
  {"id": "word", "lang": "en-IN", "voice": "ratan", "say": "Tap a word to hear it, and to see what it means here. And if Kaan misheard you, you have the last word."},
  {"id": "recall", "lang": "en-IN", "voice": "ishita", "say": "Then it asks you about the page. Answer out loud, in any language you like."},
- {"id": "later", "lang": "en-IN", "voice": "ishita", "say": "And it asks again tomorrow, then weeks later, so the page stays with you."},
+ {"id": "later", "lang": "en-IN", "voice": "ishita", "say": "If it isn't sure you got it, it says so. And it asks again tomorrow, then weeks later, so the page stays with you."},
  {"id": "hearing", "lang": "en-IN", "voice": "ratan", "say": "So, how good is its hearing? We had synthetic voices read pages in eleven languages, with mistakes planted in them."},
  {"id": "before", "lang": "en-IN", "voice": "ratan", "say": "The first big run caught only sixty five of every hundred. The misses led us to two bugs."},
  {"id": "noise", "lang": "en-IN", "voice": "ishita", "say": "Real rooms are noisy, too. So a second test plays a loud noise before a sentence, after it, or right on top."},
