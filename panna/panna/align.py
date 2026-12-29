@@ -6,7 +6,7 @@ a status:
 
     ok      heard as printed
     close   heard with a small difference (vowel length, aspiration, a nasal)
-    free    not judged: numbers, and words the recogniser wrote in another script
+    free    not judged: numbers, and words in two scripts that are neither alike nor clearly different
     miss    something else was heard in its place
     skip    the reader went past it
     unread  not reached yet
@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .text import Word, compare, core_of, has_digit, is_indic, same_script
+from .text import Word, compare, consonants, core_of, has_digit, is_indic, same_script
 
 OK, CLOSE, FREE, MISS, SKIP, UNREAD = "ok", "close", "free", "miss", "skip", "unread"
 RANK = {UNREAD: 0, SKIP: 1, MISS: 2, FREE: 3, CLOSE: 4, OK: 5}
@@ -29,6 +29,7 @@ CLOSE_AT = 0.66  # with no hard edit
 CLOSE_LONG_AT = 0.85  # with one, which only a long word can reach
 CLOSE_LATIN_AT = 0.9  # English comes back as dictionary words, so a small change is another word
 OTHER_SCRIPT_AT = 0.6
+NOT_THIS_WORD_AT = 0.25  # below this, with two consonants or more in each, it is another word in any script
 OTHER_SCRIPT_SCORE = 0.2  # an unmatched word in another script: possible, but a last resort
 
 LOOK_BACK = 30
@@ -116,7 +117,9 @@ class Mark:
 def judge(printed: str, heard: str) -> tuple[str, float]:
     score, hard = compare(printed, heard)
     if not same_script(printed, heard):
-        return (OK, score) if score >= OTHER_SCRIPT_AT else (FREE, OTHER_SCRIPT_SCORE)
+        if score >= OTHER_SCRIPT_AT:
+            return OK, score
+        return (MISS if score < NOT_THIS_WORD_AT and consonants(printed, heard) >= 2 else FREE), OTHER_SCRIPT_SCORE
     if score >= OK_AT:
         return OK, score
     if not is_indic(printed[0]):
@@ -184,11 +187,11 @@ def align(window: list[str], heard: list[str], cursor: int) -> list[_Step]:
                 else:
                     status, score = judge(printed, said)
                     relax(i, j, cost[i - 1][j - 1] + (1.0 - score), 1, 1, status)
-                    if j >= 2:
+                    if j >= 2 and same_script(heard[j - 2], said):
                         status, score = judge(printed, heard[j - 2] + said)
                         if status in (OK, CLOSE):
                             relax(i, j, cost[i - 1][j - 2] + (1.0 - score) + JOIN_COST, 1, 2, status)
-                    if i >= 2 and not has_digit(window[i - 2]):
+                    if i >= 2 and not has_digit(window[i - 2]) and same_script(window[i - 2], printed):
                         status, score = judge(window[i - 2] + printed, said)
                         if status in (OK, CLOSE):
                             relax(i, j, cost[i - 2][j - 1] + (1.0 - score) + JOIN_COST, 2, 1, status)

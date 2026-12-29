@@ -3,7 +3,7 @@
     python3 record/narrate.py            make the clips that are missing
     python3 record/narrate.py open hi    make these again
 
-Reads no key itself: Panna loads its own from panna/.env, and nothing here prints or saves it.
+Reads no key itself: Kaan loads its own from panna/.env, and nothing here prints or saves it.
 """
 
 import asyncio

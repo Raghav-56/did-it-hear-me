@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Start Panna. Works on Linux, macOS and Windows, and needs only Python 3.11 or newer.
+"""Start Kaan. Works on Linux, macOS and Windows, and needs only Python 3.11 or newer.
 
 python3 start.py             ask for the key once, check every Sarvam product, open the app
 python3 start.py check       check the products again (about Rs 3)
-python3 start.py accuracy    measure how often Panna flags the wrong word, and put the
+python3 start.py accuracy    measure how often Kaan flags the wrong word, and put the
                              table in README.md (about Rs 25, a few minutes)
 python3 start.py demo        look around with no key; nothing is really heard
 """
@@ -61,7 +61,7 @@ def install() -> None:
     done = VENV / "installed.txt"
     if PYTHON.exists() and done.exists() and done.read_text() == wanted:
         return
-    print("Installing what Panna needs. This happens once and takes a minute or two.")
+    print("Installing what Kaan needs. This happens once and takes a minute or two.")
     uv = shutil.which("uv")
     if uv:
         steps = [
@@ -112,7 +112,7 @@ def clean_key(typed: str) -> str:
 
 def ask_for_key() -> None:
     """Take the key without showing it, and keep it only in .env on this computer."""
-    print(f"\nPanna needs your Sarvam key. Create one at {KEY_PAGE}")
+    print(f"\nKaan needs your Sarvam key. Create one at {KEY_PAGE}")
     key = ""
     while not key:
         key = clean_key(getpass.getpass("Paste it here and press Enter (it stays hidden): "))
@@ -165,7 +165,7 @@ def open_when_ready(address: str) -> None:
         except OSError:
             time.sleep(0.2)
         else:
-            print(f"\nPanna is open at {address}\nUse Chrome, and allow the microphone. Press Ctrl+C here to stop.\n")
+            print(f"\nKaan is open at {address}\nUse Chrome, and allow the microphone. Press Ctrl+C here to stop.\n")
             webbrowser.open(address)
             return
 
@@ -198,7 +198,7 @@ def main() -> None:
             sys.exit(subprocess.run([newer, str(HERE / "start.py"), *sys.argv[1:]]).returncode)
         have = ".".join(map(str, sys.version_info[:2]))
         sys.exit(
-            f"Panna needs Python 3.11 or newer, and this is {have}. Get one from https://www.python.org/downloads/\n"
+            f"Kaan needs Python 3.11 or newer, and this is {have}. Get one from https://www.python.org/downloads/\n"
             "(or, on a Mac with Homebrew: brew install python), open a new terminal and run this again.\n"
             "With Docker instead: see README.md."
         )

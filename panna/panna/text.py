@@ -14,13 +14,16 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass
 from functools import lru_cache
+from itertools import groupby
 
 INDIC_START, INDIC_END = 0x0900, 0x0D80
 GURMUKHI_BLOCK, MALAYALAM_BLOCK, BENGALI_BLOCK = 2, 8, 1
+SOUTHERN_BLOCKS = (5, 6, 7, 8)
 
 # Offsets inside an Indic block.
 CANDRABINDU, ANUSVARA, VISARGA = 0x01, 0x02, 0x03
 NUKTA, VIRAMA = 0x3C, 0x4D
+HA = 0x39
 NASAL_CONSONANTS = {0x19, 0x1E, 0x23, 0x28, 0x29, 0x2E}
 
 VOWEL_LETTERS = {
@@ -152,6 +155,7 @@ def split_page(text: str) -> Page:
 def _indic_units(word: str) -> list[str]:
     """Consonants and vowels in order, with the inherent 'a' written out."""
     offsets: list[int] = []
+    block = 0
     for char in word:
         code = ord(char) - INDIC_START
         block, off = divmod(code, 0x80)
@@ -168,6 +172,12 @@ def _indic_units(word: str) -> list[str]:
         if off in (NUKTA, VISARGA):
             continue
         offsets.append(ANUSVARA if off == CANDRABINDU else off)
+
+    # Bengali writes a last "o" or leaves it out: দেখলো, দেখল.
+    # So do Tamil, Telugu, Kannada and Malayalam with a last "u": யாரு, யார்.
+    last = (0x4B,) if block == BENGALI_BLOCK else (0x41, 0x42) if block in SOUTHERN_BLOCKS else ()
+    if len(offsets) > 3 and offsets[-1] in last:
+        offsets.pop()
 
     units: list[str] = []
     n = len(offsets)
@@ -186,7 +196,10 @@ def _indic_units(word: str) -> list[str]:
                 units.append("N")  # हिन्दी and हिंदी are the same word
                 k += 2
                 continue
-            units.append(f"{off:x}")
+            if off == HA and k and offsets[k - 1] == VIRAMA and units and units[-1] in ("N", "28", "2e", "32"):
+                units.insert(-1, "39")  # ਉਨ੍ਹਾਂ and ਉਹਨਾਂ are the same word
+            else:
+                units.append(f"{off:x}")
             if after == VIRAMA:
                 k += 2
                 continue
@@ -203,9 +216,14 @@ def _latin_units(word: str) -> list[str]:
     return [c.upper() if c in "aeiou" else c for c in single]
 
 
+# Printed one way and said another.
+SAID = {"यह": "ये", "वह": "वो"}
+
+
 @lru_cache(maxsize=20000)
 def units(word: str) -> tuple[str, ...]:
     word = unicodedata.normalize("NFC", word)
+    word = SAID.get(word, word)
     indic = [c for c in word if is_indic(c)]
     return tuple(_indic_units("".join(indic)) if indic else _latin_units(word))
 
@@ -271,6 +289,8 @@ _LATIN_CLASS = {
 
 
 def _skeleton(word: str) -> str:
+    if mixes_scripts(word):  # window-ରେ: each part by its own rules
+        return "".join(_skeleton("".join(run)) for _, run in groupby(word, key=is_indic))
     if any(is_indic(c) for c in word):
         classes = [_INDIC_CLASS.get(u, "") for u in units(word)]
     else:
@@ -281,7 +301,18 @@ def _skeleton(word: str) -> str:
     return "".join(classes)
 
 
+def consonants(a: str, b: str) -> int:
+    """How many consonants the shorter of two words has, for comparing them across scripts."""
+    return min(len(_skeleton(a)), len(_skeleton(b)))
+
+
+def mixes_scripts(word: str) -> bool:
+    return any(map(is_indic, word)) and any(c.isalpha() and not is_indic(c) for c in word)
+
+
 def same_script(a: str, b: str) -> bool:
+    if mixes_scripts(a) or mixes_scripts(b):
+        return False
     return any(map(is_indic, a)) == any(map(is_indic, b))
 
 

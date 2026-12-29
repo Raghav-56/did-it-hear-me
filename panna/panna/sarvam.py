@@ -1,4 +1,4 @@
-"""Every call Panna makes to Sarvam, in one place.
+"""Every call Kaan makes to Sarvam, in one place.
 
 Document AI (Sarvam Vision)  a photo of a page -> its text
 Saaras                       reading aloud, single words, spoken answers -> text
@@ -233,7 +233,7 @@ class Sarvam:
     async def listen(self, wav: bytes, seconds: float, language: str, meter: Meter, verbatim: bool) -> list[Heard]:
         """Words with their times. Reading is transcribed verbatim, so slips and numbers stay as spoken.
 
-        Saaras can be primed with `keyterms`. Panna never sends it the words of the page: that would
+        Saaras can be primed with `keyterms`. Kaan never sends it the words of the page: that would
         make it hear what is printed instead of what was said.
         """
         try:
@@ -397,7 +397,7 @@ class Sarvam:
     # --- Sarvam Prism --------------------------------------------------------
 
     async def grade(self, page: str, question: str, answer: str, said: str, meter: Meter) -> Grade:
-        """How much of the answer came back. Prism gives odds, so Panna knows when it is only guessing."""
+        """How much of the answer came back. Prism gives odds, so Kaan knows when it is only guessing."""
         try:
             result = await self._sdk.decisions.create(
                 model=self.settings.decision_model,

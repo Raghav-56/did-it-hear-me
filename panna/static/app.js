@@ -743,7 +743,7 @@ async function recall(here, pageId) {
 function header() {
   const other = current === "en" ? "hi" : "en";
   $("top").replaceChildren(
-    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Panna, ${t("home")}` }, "पन्ना"),
+    h("a.mark", { href: "#/", lang: "hi", "aria-label": `Kaan, ${t("home")}` }, "कान"),
     button(INTERFACES[other], async () => {
       useInterface(other);
       header();

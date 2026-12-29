@@ -1,7 +1,7 @@
-"""Check Panna against the real Sarvam API, from the command line.
+"""Check Kaan against the real Sarvam API, from the command line.
 
     python -m panna.check                 one small call to each product (about Rs 3)
-    python -m panna.check --accuracy      how often Panna flags the wrong word, in all 11 languages
+    python -m panna.check --accuracy      how often Kaan flags the wrong word, in all 11 languages
     python -m panna.check --accuracy hi-IN ta-IN
 
 It exits with 0 when everything answered, 1 when something did not, and 3 when Sarvam
@@ -9,7 +9,7 @@ turned the key away, so start.py knows to ask for it again.
 
 The accuracy check makes its own test readings. Bulbul reads a sample page twice:
 once exactly as printed, and once with known slips, where one word is swapped for
-another or left out. Saaras transcribes both and Panna marks them. Anything flagged
+another or left out. Saaras transcribes both and Kaan marks them. Anything flagged
 in the first reading is a false alarm; any slip not flagged in the second is a miss.
 A clear synthetic voice is easier than a person in a noisy room, so read the result
 as the best case.
@@ -44,7 +44,7 @@ def wav_seconds(data: bytes) -> float:
 
 
 async def mark(sarvam: Sarvam, page: Page, reading: Reading, language: str, meter) -> set[int]:
-    """Speak a reading, listen to it, and return the words Panna would flag."""
+    """Speak a reading, listen to it, and return the words Kaan would flag."""
     follower = Follower(page.words)
     clock = 0.0
     for sentence in reading.sentences:
@@ -139,7 +139,7 @@ def silence(seconds: float) -> bytes:
 
 # What the reader loses while a product is not answering. Everything else goes on working.
 WITHOUT = {
-    "Saaras": "Panna cannot follow you as you read. Nothing else is worth trying until this works.",
+    "Saaras": "Kaan cannot follow you as you read. Nothing else is worth trying until this works.",
     "Bulbul": "no spoken sentences, words or questions. Reading and recall still work.",
     "Sarvam 105B": "no questions after a page, and no word meanings. Reading still works.",
     "Sarvam Prism": "spoken answers cannot be scored. Reading still works.",
@@ -246,7 +246,7 @@ async def smoke(sarvam: Sarvam, meter, photo: bytes | None) -> dict[str, str]:
                 return failed
             print(f"        Without it: {WITHOUT[name]}", flush=True)
     if failed:
-        print("\nSomething did not answer. The rest of Panna works, so it is still worth opening.")
+        print("\nSomething did not answer. The rest of Kaan works, so it is still worth opening.")
     else:
         print("\nAll seven Sarvam products answered.")
     return failed

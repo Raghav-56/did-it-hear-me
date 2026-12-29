@@ -1,6 +1,6 @@
-"""Record Panna running on the real Sarvam, for the demo video. See RECORD.md.
+"""Record Kaan running on the real Sarvam, for the demo video. See RECORD.md.
 
-Reads no key: Panna loads its own from panna/.env, and nothing here prints or saves it.
+Reads no key: Kaan loads its own from panna/.env, and nothing here prints or saves it.
 """
 
 import argparse
@@ -31,6 +31,9 @@ READ = (
     "पन्ने पर किसी ने पेंसिल से लिखा था, रोज़ एक पन्ना पढ़ना, पर ज़ोर से पढ़ना। मीरा मुस्कुराई। "
     "उस रात उसने दादी को पहला पन्ना पढ़कर सुनाया। दादी ने आँखें बंद कर लीं और कहा, कल दूसरा पन्ना सुनाना।"
 )
+# As printed. A person's own reading (reader.mp3) is of these two sentences, with the same wrong word.
+TWO_SENTENCES = "रविवार की सुबह मीरा पुरानी किताबों की दुकान में गई। वहाँ एक कोने में धूल से ढकी एक नीली किताब रखी थी।"
+
 # The questions are Sarvam 105B's own and not known beforehand, so there is an answer for each part of the page.
 ANSWERS = {
     "written": "Someone had written in pencil: read one page every day, but read it aloud.",
@@ -99,9 +102,10 @@ def ffmpeg() -> str:
 
 
 async def voices(play, base: str) -> dict:
-    """The reader's voice, made by Panna's own Bulbul calls, as a separate visitor."""
+    """The reader's voice, made by Kaan's own Bulbul calls, as a separate visitor."""
     other = await play.request.new_context(base_url=base)
     made = {}
+    (OUT / "reader.mp3").unlink(missing_ok=True)
     for name, language, text in (("read", "hi-IN", READ), *((k, "en-IN", v) for k, v in ANSWERS.items())):
         reply = await other.post("/api/pages", data={"text": text, "language": language})
         assert reply.ok, await reply.text()
@@ -144,7 +148,7 @@ async def take(base: str, allow_demo: bool) -> None:
         await page.evaluate(POINTER)
         start = await (await context.request.get(f"{base}/api/start")).json()
         if start["demo"] and not allow_demo:
-            sys.exit("This Panna is on the stand-in, not the real Sarvam. Check panna/.env.")
+            sys.exit("This Kaan is on the stand-in, not the real Sarvam. Check panna/.env.")
 
         cdp = await context.new_cdp_session(page)
         frames, marks, said, t0, on = [], {}, [], time.monotonic(), True
@@ -201,6 +205,9 @@ async def take(base: str, allow_demo: bool) -> None:
             marks["scanned"] = now()
             found["scanned_text"] = await page.input_value("textarea")
             await page.wait_for_timeout(2500)
+            if (OUT / "reader.mp3").exists():  # a person was asked to read two sentences, so keep those two
+                await page.fill("textarea", TWO_SENTENCES)
+                await page.wait_for_timeout(1500)
             await press(".sheet .go >> nth=-1")
             await page.wait_for_selector("text=Start reading")
             marks["page"] = now()
@@ -275,7 +282,7 @@ def main() -> None:
     OUT.mkdir(exist_ok=True)
     python = PANNA / ".venv" / "bin" / "python"
     if not python.exists():
-        sys.exit("Set Panna up first: cd panna && python3 start.py check")
+        sys.exit("Set Kaan up first: cd panna && python3 start.py check")
     port = free_port()
     sys.path.insert(0, str(PANNA))
     import start as panna_start  # its settings() reads panna/.env

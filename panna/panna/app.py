@@ -110,7 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await app.state.sarvam.close()
         app.state.store.close()
 
-    app = FastAPI(title="Panna", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Kaan", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
     spent_from: dict[tuple[str, str], float] = defaultdict(float)  # (day, address); never written down
     scans: dict[str, str] = {}  # scan id -> reader, so nobody can poll someone else's page

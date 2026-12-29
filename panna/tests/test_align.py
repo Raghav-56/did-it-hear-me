@@ -48,7 +48,14 @@ def test_spelling_variants_are_the_same_word(a, b):
         ("library", "liberty", MISS),
         ("school", "स्कूल", OK),
         ("स्कूल", "school", OK),
-        ("Netflix", "कल", FREE),
+        ("Netflix", "कल", MISS),  # another script, and nothing alike
+        ("window-ରେ", "ୱିଣ୍ଡୋରେ", OK),  # an English word with an Odia ending
+        ("window-ରେ", "ପାଣିରେ", FREE),
+        ("ਉਨ੍ਹਾਂ", "ਉਹਨਾਂ", CLOSE),
+        ("দেখলো", "দেখল", OK),
+        ("யாரு", "யார்", OK),
+        ("यह", "ये", OK),
+        ("strong", "राहिले", MISS),
     ],
 )
 def test_judge(printed, heard, status):
@@ -306,3 +313,9 @@ def test_english_numbers_take_only_number_words():
     f = Follower(split_page("In 1947 the country became free.").words)
     f.hear(said("in nineteen forty seven the country became free"))
     assert statuses(f) == [OK, FREE, OK, OK, OK, OK]
+
+
+def test_an_english_word_on_an_indian_page_is_not_swallowed_by_its_neighbour():
+    f = Follower(split_page("एक paper की नाव आई।").words)
+    f.hear(said("एक खिड़की की नाव आई"))
+    assert statuses(f) == [OK, MISS, OK, OK, OK]

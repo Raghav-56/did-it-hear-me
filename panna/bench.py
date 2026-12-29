@@ -3,14 +3,16 @@
 
     python3 bench.py run dev         read the two pages used for tuning
     python3 bench.py run held-out    read the two pages kept back until tuning is over
+    python3 bench.py run book        the same two pages, translated in formal, book-like language
     python3 bench.py score FILE ...  count again from saved results, with no key and at no cost
 
 `run` needs the key in .env. Each part takes some minutes and about Rs 190, prints what it
 spent, and stops by itself at Rs 260. Everything Saaras wrote is saved in results/, so a
-change to how Panna marks words can be scored again without calling Sarvam.
+change to how Kaan marks words can be scored again without calling Sarvam.
 
 The four pages were written in English for this test, by Claude, and put into ten languages
-by Mayura. All the readers are Bulbul's synthetic voices. For each page and voice there are
+by Mayura. For dev and held-out it was asked for everyday language, which came back with many
+English words left in English letters, harder than most books. All the readers are Bulbul's synthetic voices. For each page and voice there are
 three readings:
 
     plain      as printed; anything flagged is a mistake
@@ -67,11 +69,12 @@ PAGES = {
         "Now there are two trees, and the second one is almost as tall as the wall.",
     },
 }
+PAGES["book"] = PAGES["held-out"]
 VOICES = ("shubh", "priya", "ritu", "simran")  # Bulbul v3 voices, one a page, beside each language's own voice
 
 
 def the_key() -> None:
-    """Start again inside Panna's own Python, with the settings from .env, as start.py does."""
+    """Start again inside Kaan's own Python, with the settings from .env, as start.py does."""
     import start
 
     start.install()
@@ -165,7 +168,7 @@ def others_talking(length: int, others: list) -> list[float]:
 
 async def run(part: str) -> Path:
     from panna.config import LANGUAGES, from_env
-    from panna.sarvam import Sarvam, SarvamError
+    from panna.sarvam import FAILURES, Sarvam, SarvamError, _explain
     from panna.slips import with_slips
     from panna.text import split_page
 
@@ -189,10 +192,22 @@ async def run(part: str) -> Path:
                     raise
                 await asyncio.sleep(wait)
 
+    async def formal(text: str, source: str, target: str, meter) -> str:
+        try:
+            result = await sarvam._sdk.text.translate(
+                input=text, source_language_code=source, target_language_code=target,
+                model=sarvam.settings.translate_model, mode="formal",
+            )  # fmt: skip
+        except FAILURES as error:
+            raise _explain(error) from error
+        meter("mayura", len(text) * 2 / 1000)
+        return result.translated_text
+
     async def page_in(name: str, english: str, code: str) -> str:
         if code == "en-IN":
             return english
-        parts = [await call(lambda p=p: sarvam.translate(p, "en-IN", code, meter)) for p in english.split("\n")]
+        ask = formal if part == "book" else sarvam.translate
+        parts = [await call(lambda p=p: ask(p, "en-IN", code, meter)) for p in english.split("\n")]
         return "\n".join(" ".join(p.split()) for p in parts)
 
     async def hear(wavs: list[bytes], code: str) -> list:

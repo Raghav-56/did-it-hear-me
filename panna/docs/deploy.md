@@ -1,10 +1,10 @@
-# Putting Panna on a server
+# Putting Kaan on a server
 
 Browsers only allow the microphone over https, so a public copy needs a domain and a certificate. Caddy gets the certificate by itself.
 
 1. Point a DNS record, for example `panna.example.com`, at the server.
 2. On the server, clone the repository, copy `.env.example` to `.env` and add the key.
-3. `docker compose up --build -d`. Panna listens on `127.0.0.1:8000`, which is not reachable from outside.
+3. `docker compose up --build -d`. Kaan listens on `127.0.0.1:8000`, which is not reachable from outside.
 4. Add this to the Caddyfile and reload Caddy:
 
    ```

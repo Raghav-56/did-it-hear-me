@@ -1,4 +1,4 @@
-"""Panna against the shapes in Sarvam's docs, including the ones where its pages disagree."""
+"""Kaan against the shapes in Sarvam's docs, including the ones where its pages disagree."""
 
 import asyncio
 
