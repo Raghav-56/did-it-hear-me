@@ -17,6 +17,16 @@ uv run --no-project --with playwright --with imageio-ffmpeg record/record.py
 
 After the first two lines, only the last one is needed for another take. It costs a few rupees and takes about two minutes. It starts its own Panna on a free port with an empty data folder, and stops it at the end.
 
+## The narration
+
+```bash
+python3 record/narrate.py      # 26 clips into record/voice/, about Rs 5
+```
+
+`record/lines.json` has each line with its Bulbul v3 voice and language.
+
+To use a real person's reading instead of Bulbul's, save it as `record/reader.wav` (the page in the photo, read aloud) and tell the editor.
+
 ## What it records
 
 One take, 1280x720 at 1.5x (1920x1080), 15 frames a second, with no sound in the picture file. The voice clips are saved beside it with the time each one was played, so they are added in the edit.
