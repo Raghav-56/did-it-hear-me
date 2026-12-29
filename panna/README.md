@@ -98,7 +98,26 @@ python3 start.py accuracy   # about ₹25
 Bulbul reads a sample page in each language, once as printed and once with planted slips. The table shows how many good words were flagged and how many slips were caught.
 
 <!-- accuracy -->
-*Not measured yet.*
+Measured on 29 December 2026 against the live Sarvam API.
+
+| Language | Words read | Flagged by mistake | Slips made | Slips caught | Mistaken flags among slips |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hindi | 70 | 1 | 7 | 7 | 0 |
+| Bengali | 59 | 1 | 6 | 6 | 3 |
+| Marathi | 57 | 0 | 5 | 5 | 0 |
+| Telugu | 53 | 0 | 6 | 6 | 0 |
+| Tamil | 53 | 0 | 6 | 6 | 1 |
+| Gujarati | 59 | 0 | 6 | 6 | 0 |
+| Kannada | 53 | 0 | 6 | 6 | 1 |
+| Malayalam | 53 | 1 | 6 | 6 | 1 |
+| Punjabi | 72 | 2 | 8 | 8 | 2 |
+| Odia | 57 | 0 | 6 | 6 | 0 |
+| English | 73 | 0 | 8 | 8 | 0 |
+| **All** | 659 | 5 | 70 | 70 | 8 |
+
+False alarms: 0.8% of words. Slips caught: 100%.
+
+Words flagged by mistake. Hindi: पर. Bengali: শোনাল. Malayalam: അന്നു. Punjabi: ਧੂੜ, ਝਾੜੀ.
 <!-- /accuracy -->
 
 ## Limits
