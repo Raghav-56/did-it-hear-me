@@ -3,5 +3,3 @@
 __pycache__/
 .venv/
 /out/
-/record/reader.*
-!/record/reader.mp3

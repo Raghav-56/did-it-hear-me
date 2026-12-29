@@ -4,7 +4,7 @@
 
 Kaan is Hindi for ear. It's an entry in the Read More Books track of the Sarvam Year-End Hackathon 2026, for ten Indian languages and English.
 
-**[Try it](https://kaan.raghav56.tech)**: no microphone needed, press *Watch it catch a slip*.
+**[Try it](https://kaan.raghav56.tech)**: no microphone needed, press *Watch it catch a slip*. Or **[watch the video](https://kaan.raghav56.tech/demo.mp4)** (a minute and a half).
 
 ![A Hindi page after a reading, with the word for blue underlined because the reader said the word for new](docs/reading.jpg)
 
