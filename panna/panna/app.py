@@ -25,7 +25,7 @@ from .align import CLOSE, MISS, OK, SKIP, Follower, judge
 from .config import BACKUP_VOICE, LANGUAGES, Settings, from_env
 from .db import Store
 from .samples import SAMPLES
-from .sarvam import Sarvam, SarvamError
+from .sarvam import Sarvam, SarvamError, place_of
 from .slips import with_slips
 from .text import clean_parsed, has_digit, split_page
 
@@ -586,12 +586,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return shown  # the reader decides, through /self
         shown["sure"] = True
         level = min(grade.level, 1) if grade.wrong > 0.7 else grade.level
-        return shown | file_answer(who, row, level)
+        return shown | file_answer(who, row, level) | kept(row, page, level)
+
+    def kept(card: dict, page: dict, level: int) -> dict:
+        """The words of the page that a good answer keeps in ink."""
+        if card["kind"] == "word" or level < 2:
+            return {}
+        return {"kept": list(place_of(card["quote"], page["text"]))}
 
     @app.post("/api/cards/{card}/self")
     async def self_grade(card: int, body: SelfGrade, who: Who) -> dict:
-        row, _ = who.card(card)
-        return file_answer(who, row, 2 if body.remembered else 0)
+        row, page = who.card(card)
+        level = 2 if body.remembered else 0
+        return file_answer(who, row, level) | kept(row, page, level)
 
     @app.get("/api/cards/{card}/answer")
     async def reveal(card: int, who: Who) -> dict:

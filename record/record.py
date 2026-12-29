@@ -244,21 +244,39 @@ async def take(base: str, allow_demo: bool) -> None:
             await press("text=Now recall the page")
             marks["asked"] = now()
             await page.wait_for_selector("text=Answer aloud", timeout=90_000)
-            marks["question"] = now()
-            found["question"] = await page.inner_text("main")
-            await page.wait_for_timeout(3000)
-            await press("text=Answer aloud")
-            marks["answer"] = now()
-            await page.wait_for_timeout(900)
-            await say(answer_for(found["question"]))
-            await press("text=That is my answer")
-            marks["answered"] = now()
-            # Prism either grades the answer (.level) or, when unsure, asks the reader whether they remembered it.
-            verdict = page.locator(".level").or_(page.get_by_role("button", name="Yes, I did"))
-            await verdict.first.wait_for(timeout=60_000)
-            marks["verdict"] = now()
-            await page.wait_for_timeout(5000)
-            found["verdict"] = await page.inner_text("main")
+            for k in range(3):  # every question the page was given, then the page that keeps what was remembered
+                n = "" if k == 0 else str(k + 1)
+                await page.wait_for_function("document.querySelector('.controls .go, .keepsake, .sheet > h1')", timeout=60_000)
+                if not await page.locator("text=Answer aloud").count():
+                    break
+                marks["question" + n] = now()
+                found["question" + n] = await page.inner_text("main")
+                await page.wait_for_timeout(3000)
+                await press("text=Answer aloud")
+                marks["answer" + n] = now()
+                await page.wait_for_timeout(900)
+                await say(answer_for(found["question" + n]))
+                await press("text=That is my answer")
+                marks["answered" + n] = now()
+                # Prism either grades the answer (.level) or, when unsure, asks the reader whether they remembered it.
+                verdict = page.locator(".level").or_(page.get_by_role("button", name="Yes, I did"))
+                await verdict.first.wait_for(timeout=60_000)
+                marks["verdict" + n] = now()
+                await page.wait_for_timeout(5000 if k == 0 else 2500)
+                found["verdict" + n] = await page.inner_text("main")
+                unsure = page.get_by_role("button", name="Yes, I did")
+                if await unsure.count():
+                    await press("text=Yes, I did")
+                    await page.wait_for_selector(".level")
+                    await page.wait_for_timeout(800)
+                await press("text=Next")
+                await page.wait_for_timeout(300)
+            marks["kept"] = now()
+            await page.evaluate("document.getElementById('ptr').style.display = 'none'")
+            await page.wait_for_timeout(7000)
+            found["kept"] = await page.evaluate(
+                "() => [...document.querySelectorAll('.keepsake .ok')].map((w) => w.textContent).join(' ')"
+            )
             marks["done"] = now()
         except Exception as error:  # keep what there is: part of a take can still be used
             found["stopped_by"] = f"{type(error).__name__}: {str(error)[:300]}"

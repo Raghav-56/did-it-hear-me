@@ -445,20 +445,26 @@ class Sarvam:
 
 def quote_is_on_page(quote: str, page: str) -> bool:
     """True when most of the quote's words appear on the page together and in order."""
+    return bool(place_of(quote, page))
+
+
+def place_of(quote: str, page: str) -> range:
+    """Which words of the page a quote covers, or an empty range when it is not there."""
     wanted = [w.core for w in split_page(quote).words]
     have = [w.core for w in split_page(page).words]
     if len(wanted) < 2:
-        return False
+        return range(0)
     need = 0.75 * len(wanted)
     for start in range(len(have)):
         if similarity(wanted[0], have[start]) < 0.8 and similarity(wanted[1], have[start]) < 0.8:
             continue
-        stretch, k, hits = have[start : start + len(wanted) + 3], 0, 0
+        stretch, k, hits, first = have[start : start + len(wanted) + 3], 0, 0, None
         for word in wanted:
             for ahead in range(k, min(k + 3, len(stretch))):
                 if similarity(word, stretch[ahead]) >= 0.8:
                     hits, k = hits + 1, ahead + 1
+                    first = ahead if first is None else first
                     break
         if hits >= need:
-            return True
-    return False
+            return range(start + first, start + k)
+    return range(0)

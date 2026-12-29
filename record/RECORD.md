@@ -35,7 +35,8 @@ One take, 1280x720 at 1.5x (1920x1080), 15 frames a second, with no sound in the
 2. The photo `panna/panna/check_page.jpg` going through Document AI, and the text that comes back.
 3. The page read aloud. The reader is Bulbul, played into the page as if through a microphone, with one word said wrong on purpose (नीली read as नई).
 4. The report, then **Hear it** and **Meaning** on the first word flagged.
-5. The first recall question, a spoken answer in English, and what Kaan makes of it. The question is not known beforehand, so there is an answer ready for each part of the page.
+5. Each recall question, a spoken answer in English, and what Kaan makes of it. The questions are not known beforehand, so there is an answer ready for each part of the page.
+6. The page that comes back pale, with what was remembered taking ink again.
 
 If a step fails, the take stops there and keeps what it has.
 

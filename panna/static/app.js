@@ -665,8 +665,22 @@ async function recall(here, pageId) {
   } else cards = await api("/review");
   if (!here()) return;
 
-  const finished = () =>
-    sheet.replaceChildren(h("div.ribbon"), h("h1", { style: "font:600 1.75rem/1.2 Anek,sans-serif;margin:0" }, t("all_done")), h("p", {}, t("all_done_text")), h("div.row", {}, button(t("home"), () => go("#/"), "go")));
+  const kept = new Set(); // words of this page that a good answer keeps in ink
+
+  const finished = async () => {
+    const title = h("h1", { style: "font:600 1.75rem/1.2 Anek,sans-serif;margin:0" }, t("all_done"));
+    const home = h("div.row", {}, button(t("home"), () => go("#/"), "go"));
+    const plain = () => sheet.replaceChildren(h("div.ribbon"), title, h("p", {}, t("all_done_text")), home);
+    if (!kept.size) return plain();
+    // The page comes back pale, and what was remembered takes ink again.
+    const page = await api(`/pages/${pageId}`).catch(() => null);
+    if (!live) return;
+    if (!page) return plain();
+    const { text, nodes } = layOut(page.words);
+    sheet.lang = page.language;
+    sheet.replaceChildren(h("div.ribbon"), title, h("div.keepsake", {}, text), h("p", {}, t("stays_in_ink")), home);
+    [...kept].sort((a, b) => a - b).forEach((i, k) => setTimeout(() => nodes[i]?.classList.add("ok", "fresh"), 900 + 140 * k));
+  };
 
   function ask(k) {
     if (!live) return;
@@ -691,6 +705,7 @@ async function recall(here, pageId) {
 
     const verdict = (result) => {
       const level = result.level;
+      if (pageId) result.kept?.forEach((i) => kept.add(i));
       out.replaceChildren(
         ...[
           level !== undefined &&

@@ -10,7 +10,7 @@ from panna import schedule
 from panna.app import EXAMPLE_SLIPS, create_app
 from panna.config import LANGUAGES, Settings
 from panna.samples import SAMPLES
-from panna.sarvam import quote_is_on_page
+from panna.sarvam import place_of, quote_is_on_page
 from panna.slips import with_slips
 from panna.text import split_page
 
@@ -320,6 +320,19 @@ def test_quote_check_forgives_small_differences():
     assert quote_is_on_page("मीरा पुरानी किताबो की दुकान", TEXT)
     assert not quote_is_on_page("मीरा दिल्ली के राजा से मिली", TEXT)
     assert not quote_is_on_page("", TEXT)
+
+
+def test_a_good_answer_says_which_words_stay_in_ink(client, mock):
+    page = add(client)
+    words = [w["core"] for w in page["words"]]
+    assert [words[i] for i in place_of("मीरा पुरानी किताबो की दुकान", TEXT)] == ["मीरा", "पुरानी", "किताबों", "की", "दुकान"]
+    card = client.post(f"/api/pages/{page['id']}/cards").json()[0]
+    mock.next(prism=[{"recall": [0, 0, 0.1, 0.9]}])
+    good = clip(client, f"/api/cards/{card['id']}/answer").json()
+    assert good["kept"] and max(good["kept"]) < len(words)
+    mock.next(prism=[{"recall": [0.95, 0.05, 0, 0]}])
+    assert "kept" not in clip(client, f"/api/cards/{card['id']}/answer").json()
+    assert client.post(f"/api/cards/{card['id']}/self", json={"remembered": True}).json()["kept"] == good["kept"]
 
 
 def test_page_headers(client):

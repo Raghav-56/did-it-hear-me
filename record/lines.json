@@ -14,7 +14,7 @@
  {"id": "cross", "lang": "en-IN", "voice": "ishita", "say": "And when Kaan can't hear you over the room, it tells you."},
  {"id": "stick", "lang": "en-IN", "voice": "ishita", "say": "Now the part that makes it stick. Kaan asks you about the page, and you answer out loud."},
  {"id": "right", "lang": "en-IN", "voice": "ishita", "say": "The page was in Hindi. The answer was in English. Kaan marks it right, and shows you the line it came from."},
- {"id": "later", "lang": "en-IN", "voice": "ishita", "say": "It asks again tomorrow, then weeks later, so the page stays with you."},
+ {"id": "later", "lang": "en-IN", "voice": "ishita", "say": "What you remembered stays in ink. And Kaan asks again tomorrow, then weeks later."},
  {"id": "close", "lang": "hi-IN", "voice": "priya", "say": "रोज़ एक पन्ना पढ़िए। पर ज़ोर से पढ़िए।", "caption": "Read one page every day. But read it aloud."},
  {"id": "try", "lang": "en-IN", "voice": "ratan", "say": "Kaan is live, and the code is open. Try a page."}
 ]

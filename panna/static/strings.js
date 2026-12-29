@@ -97,6 +97,7 @@ const en = {
   next: "Next",
   all_done: "Done for today",
   all_done_text: "What you recalled well will wait longer before it comes back.",
+  stays_in_ink: "What you remembered stays in ink. Kaan will ask about this page again.",
 
   your_note: "Your note",
   speak_note: "Speak a thought about this page",
@@ -233,6 +234,7 @@ const hi = {
   next: "आगे",
   all_done: "आज के लिए बस",
   all_done_text: "जो अच्छे से याद रहा, वह देर से लौटेगा।",
+  stays_in_ink: "जो आपको याद रहा, उसकी स्याही बनी रहती है। कान इस पन्ने के बारे में फिर पूछेगा।",
 
   your_note: "आपकी टिप्पणी",
   speak_note: "इस पन्ने पर अपनी बात बोलें",
