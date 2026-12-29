@@ -4,11 +4,11 @@
 
 Photograph a page of any printed book and read it out. Kaan follows you word by word and the page takes ink as you go. It underlines the words that came out differently, says them for you, and explains them in your language. Then it asks you about the page, out loud, and again over the following weeks.
 
-**No time to read, or no microphone?** Open a sample page and press *Watch an example*, or press *Watch it catch a slip* on the home page. Bulbul reads it with a few words wrong on purpose, and Kaan follows and underlines them as it would for you. That works in every language here, including the ones you don't read.
+**No time to read, or no microphone?** Press *Watch it catch a slip* on the home page, or *Watch an example* on any page. Bulbul reads it with a few words wrong on purpose, and Kaan follows and underlines them as it would for you. That works in every language here, including the ones you don't read.
 
 It works in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia and English. Built for the Sarvam Year-End Hackathon, in the Read More Books track.
 
-**Status:** it runs on the live Sarvam API at [kaan.raghav56.tech](https://kaan.raghav56.tech). Tested with synthetic voices, and by one person reading one short page.
+**Status:** it runs on the live Sarvam API at [kaan.raghav56.tech](https://kaan.raghav56.tech), where reading needs an access code. Tested with synthetic voices, and by one person reading one short page.
 
 ![A Hindi page after a reading, with the word for blue underlined because the reader said the word for new](../docs/reading.jpg)
 
@@ -139,7 +139,7 @@ Words flagged by mistake. Hindi: पर. Bengali: শোনাল. Malayalam: �
 
 Recordings go to Sarvam to be transcribed and are not stored by Kaan. Your own-voice playback stays in the browser tab. Readers are anonymous, known by a cookie, and "Delete everything of mine" removes their pages, notes, answers and cached speech.
 
-On a public link everyone spends your credits, so Kaan stops at an estimated ₹100 a day in total and ₹25 for each visitor, with a looser limit for each address in case someone clears their cookies. Change both in `.env`. See [docs/deploy.md](docs/deploy.md) to put it behind Caddy.
+On a public link everyone spends your credits, so Kaan stops at an estimated ₹100 a day in total and ₹25 for each visitor, with a looser limit for each address in case someone clears their cookies. You can also set access codes, so that only people who have one can use credit. All of this is in `.env`. See [docs/deploy.md](docs/deploy.md) to put it behind Caddy.
 
 ## Licence
 

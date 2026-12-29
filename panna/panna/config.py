@@ -54,6 +54,9 @@ class Settings:
     # Estimated rupees of Sarvam credit that may be spent in a day.
     daily_limit: float = 100.0
     visitor_limit: float = 25.0
+    # SHA-256 of each access code that works, never a code itself. With any set, only people
+    # who gave a code can spend credit, and the limit for one visitor no longer applies.
+    access_codes: tuple[str, ...] = ()
 
     @property
     def demo(self) -> bool:
@@ -83,4 +86,5 @@ def from_env() -> Settings:
         dictate_model=env("PANNA_DICTATE_MODEL", d.dictate_model),
         daily_limit=float(env("PANNA_DAILY_LIMIT_RS", d.daily_limit)),
         visitor_limit=float(env("PANNA_VISITOR_LIMIT_RS", d.visitor_limit)),
+        access_codes=tuple(filter(None, env("PANNA_ACCESS_CODES_SHA256", "").lower().replace(",", " ").split())),
     )

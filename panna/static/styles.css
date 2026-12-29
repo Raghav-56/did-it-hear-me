@@ -145,6 +145,7 @@ main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inlin
 .today .go { background: var(--page); color: var(--cloth); }
 .today .go:hover:not(:disabled) { background: var(--on-cloth); }
 .go.call { background: var(--marigold); color: var(--ink); font-size: 1.25rem; font-weight: 650; padding: 0.9375rem 1.625rem; }
+a.go { text-decoration: none; text-align: center; }
 .go.call:hover:not(:disabled) { background: #ffb93a; }
 
 .holder { min-width: 0; }

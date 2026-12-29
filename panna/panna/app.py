@@ -2,6 +2,7 @@
 
 import asyncio
 import hashlib
+import hmac
 import io
 import json
 import mimetypes
@@ -14,9 +15,10 @@ from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -47,6 +49,7 @@ MAX_PAGE_CHARS = 6000
 MAX_WORD_CARDS = 5
 SLOW, NATURAL = 0.75, 1.0
 PEOPLE_PER_ADDRESS = 3
+WRONG_CODES = 10  # wrong access codes taken from one address in an hour
 EXAMPLE_SLIPS = 18  # in an example reading, about one word in this many is wrong
 
 CSP = (
@@ -68,6 +71,10 @@ class Goal(BaseModel):
 
 class Edit(BaseModel):
     note: str = Field(max_length=2000)
+
+
+class AccessCode(BaseModel):
+    code: str = Field(min_length=1, max_length=200)
 
 
 class SelfGrade(BaseModel):
@@ -113,11 +120,61 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Kaan", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
     spent_from: dict[tuple[str, str], float] = defaultdict(float)  # (day, address); never written down
+    wrong_codes: dict[tuple[int, str], int] = defaultdict(int)  # (hour, address)
     scans: dict[str, str] = {}  # scan id -> reader, so nobody can poll someone else's page
+
+    # --- access codes ----------------------------------------------------------
+
+    def address(request: Request) -> str:
+        return request.client.host if request.client else ""
+
+    def cookie(request: Request, response: Response) -> str:
+        """The name in this browser's cookie, or a new one."""
+        name = request.cookies.get("panna", "")
+        if len(name) != 32 or not name.isalnum():
+            name = secrets.token_hex(16)
+            secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+            response.set_cookie(
+                "panna", name, max_age=400 * 86400, httponly=True, samesite="lax", secure=secure
+            )  # fmt: skip
+        return name
+
+    def listed(given: str) -> bool:
+        """Whether a hash belongs to a code that still works. Compares with all of them, in constant time."""
+        return sum(hmac.compare_digest(given.encode(), code.encode()) for code in settings.access_codes) > 0
+
+    def unlock(reader: str, request: Request, code: str) -> str | None:
+        """Lets a reader in if the code is right. Otherwise says what was wrong."""
+        slot = (int(time.time() // 3600), address(request))
+        if wrong_codes.get(slot, 0) >= WRONG_CODES:
+            return "too_many_codes"
+        given = hashlib.sha256(code.strip().encode()).hexdigest()
+        if listed(given):
+            app.state.store.allow(reader, given)
+            return None
+        for old in [key for key in wrong_codes if key[0] != slot[0]]:
+            del wrong_codes[old]
+        wrong_codes[slot] += 1
+        return "wrong_code"
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
-        response = await call_next(request)
+        code = request.query_params.get("code")
+        if code is not None and request.method == "GET" and not request.url.path.startswith("/api/"):
+            # Follow the link to the home page without the code, so it stays out of the address bar.
+            rest = [(k, v) for k, v in request.query_params.multi_items() if k not in ("code", "access")]
+            response = RedirectResponse("/", 303, headers={"Cache-Control": "no-store"})
+            wrong = None
+            if settings.access_codes:
+                name = cookie(request, response)
+                app.state.store.reader(name, None)
+                wrong = unlock(name, request, code[:200])
+            if wrong:
+                rest.append(("access", wrong))
+            query = f"?{urlencode(rest)}" if rest else ""
+            response.headers["Location"] = f"/{query}{'#/access' if wrong else ''}"
+        else:
+            response = await call_next(request)
         response.headers.setdefault("Content-Security-Policy", CSP)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
@@ -168,27 +225,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             spent_from[day, self.host] += rupees
 
     async def reader(request: Request, response: Response) -> Reader:
-        name = request.cookies.get("panna", "")
-        if len(name) != 32 or not name.isalnum():
-            name = secrets.token_hex(16)
-            secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
-            response.set_cookie(
-                "panna", name, max_age=400 * 86400, httponly=True, samesite="lax", secure=secure
-            )  # fmt: skip
+        name = cookie(request, response)
         try:
             tz = max(-840, min(840, int(request.headers.get("x-tz", "0"))))
         except ValueError:
             tz = 0
         app.state.store.reader(name, tz)
-        return Reader(name, request.client.host if request.client else "")
+        return Reader(name, address(request))
+
+    def may_spend(who: Reader) -> bool:
+        return not settings.access_codes or listed(who.store.access(who.id))
 
     async def spender(who: Annotated[Reader, Depends(reader)]) -> Reader:
         """A reader whose request will cost Sarvam credit."""
+        if not may_spend(who):
+            raise fail(403, "need_access")
         if not settings.api_key and not settings.demo:
             raise fail(503, "no_key")
         day = datetime.now(UTC).date().isoformat()
         if who.store.spent(day) >= settings.daily_limit:
             raise fail(429, "day_limit")
+        if settings.access_codes:
+            return who  # someone with a code has only the day's total to keep to
         if who.store.spent(day, who.id) >= settings.visitor_limit:
             raise fail(429, "visitor_limit")
         # A cookie is easily thrown away; an address less so. Several people may share one.
@@ -247,6 +305,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def health() -> dict:
         return {"ok": True}
 
+    @app.post("/api/access")
+    async def access(body: AccessCode, request: Request, who: Who) -> dict:
+        if settings.access_codes and (wrong := unlock(who.id, request, body.code)):
+            raise fail(429 if wrong == "too_many_codes" else 403, wrong)
+        return {"allowed": True}
+
     @app.get("/api/start")
     async def start(who: Who) -> dict:
         today = who.today()
@@ -272,6 +336,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "demo": settings.demo,
             "ready": bool(settings.api_key) or settings.demo,
+            "allowed": may_spend(who),
             "languages": [
                 {"code": lang.code, "name": lang.name, "own_name": lang.own_name} for lang in LANGUAGES.values()
             ],

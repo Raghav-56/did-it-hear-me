@@ -10,7 +10,8 @@ from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS readers (
-    id TEXT PRIMARY KEY, created REAL NOT NULL, tz INTEGER NOT NULL DEFAULT 0, goal INTEGER NOT NULL DEFAULT 365
+    id TEXT PRIMARY KEY, created REAL NOT NULL, tz INTEGER NOT NULL DEFAULT 0, goal INTEGER NOT NULL DEFAULT 365,
+    access TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS pages (
     id INTEGER PRIMARY KEY AUTOINCREMENT, reader TEXT NOT NULL REFERENCES readers ON DELETE CASCADE,
@@ -49,6 +50,8 @@ class Store:
         self._db.execute("PRAGMA journal_mode = WAL")
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.executescript(SCHEMA)
+        if "access" not in {row["name"] for row in self.all("PRAGMA table_info(readers)")}:  # made before codes
+            self.run("ALTER TABLE readers ADD COLUMN access TEXT NOT NULL DEFAULT ''")
         self.sweep_speech()
 
     def close(self) -> None:
@@ -66,15 +69,25 @@ class Store:
 
     # --- readers -------------------------------------------------------------
 
-    def reader(self, reader: str, tz: int) -> None:
+    def reader(self, reader: str, tz: int | None) -> None:
+        """Make sure a reader is known, and remember their time zone if the browser gave it."""
         self.run(
-            "INSERT INTO readers (id, created, tz) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET tz = excluded.tz",
-            reader, time.time(), tz,
+            "INSERT INTO readers (id, created, tz) VALUES (?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET tz = COALESCE(?, tz)",
+            reader, time.time(), tz or 0, tz,
         )  # fmt: skip
 
     def today(self, reader: str) -> date:
         row = self.one("SELECT tz FROM readers WHERE id = ?", reader)
         return (datetime.now(UTC) + timedelta(minutes=row["tz"] if row else 0)).date()
+
+    def allow(self, reader: str, code: str) -> None:
+        """Remember which access code, by its hash, this reader gave."""
+        self.run("UPDATE readers SET access = ? WHERE id = ?", code, reader)
+
+    def access(self, reader: str) -> str:
+        row = self.one("SELECT access FROM readers WHERE id = ?", reader)
+        return row["access"] if row else ""
 
     def forget(self, reader: str) -> None:
         """Remove a reader and all that is theirs. What was spent stays counted, against nobody."""

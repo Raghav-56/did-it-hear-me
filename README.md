@@ -4,7 +4,7 @@
 
 Kaan is Hindi for ear. It's an entry in the Read More Books track of the Sarvam Year-End Hackathon 2026, for ten Indian languages and English.
 
-**[Try it](https://kaan.raghav56.tech)**: no microphone needed, press *Watch it catch a slip*. Or **[watch the video](https://kaan.raghav56.tech/demo.mp4)** (a minute and a half).
+**[Watch the video](https://kaan.raghav56.tech/demo.mp4)** (a minute and a half), or **[open Kaan](https://kaan.raghav56.tech)**. The home page is open to anyone. Reading a page uses my Sarvam credit, so it needs an access code: the judges have one, and you can [ask for one](https://github.com/Raghav-56/kaan/issues/new?title=Access+to+Kaan). With your own Sarvam key, [run it yourself](#run-it-yourself).
 
 ![A Hindi page after a reading, with the word for blue underlined because the reader said the word for new](docs/reading.jpg)
 
@@ -51,7 +51,7 @@ python3 start.py          # asks for the key once, checks each product (about �
 python3 start.py demo     # no key: a stand-in answers, and the page says so
 ```
 
-On Windows, type `python` instead of `python3`. The app is in `panna/`, its first name, which means page. [Its README](panna/README.md) explains how it follows a reader, how it's tested, and how to host it. The live site runs on the owner's Sarvam credit and stops at about ₹100 a day.
+On Windows, type `python` instead of `python3`. The app is in `panna/`, its first name, which means page. [Its README](panna/README.md) explains how it follows a reader, how it's tested, and how to host it. The live site runs on the owner's Sarvam credit, for people with an access code, and stops at about ₹100 a day.
 
 ## The seven Sarvam products in it
 

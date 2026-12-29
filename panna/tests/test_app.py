@@ -1,3 +1,4 @@
+import hashlib
 import sqlite3
 import time
 from datetime import UTC, date, datetime, timedelta
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from panna import schedule
 from panna.app import EXAMPLE_SLIPS, create_app
 from panna.config import LANGUAGES, Settings
+from panna.db import Store
 from panna.samples import SAMPLES
 from panna.sarvam import place_of, quote_is_on_page
 from panna.slips import with_slips
@@ -472,3 +474,127 @@ def test_settling_a_word_after_an_example_settles_it_in_the_readers_own_reading(
 def test_the_demo_does_not_leave_its_beeps_in_the_browser(client):
     page = add(client)["id"]
     assert client.get(f"/api/pages/{page}/sentences/0/speech").headers["cache-control"] == "no-store"
+
+
+# --- access codes ---------------------------------------------------------------
+
+CODE, OTHER = "kaan-a-code-for-tests", "kaan-another-code"
+digest = lambda code: hashlib.sha256(code.encode()).hexdigest()  # noqa: E731
+
+
+def guarded(mock, folder, *codes, **more):
+    settings = Settings(api_key="k", base_url=mock.url, data_dir=folder, access_codes=tuple(map(digest, codes)), **more)
+    return TestClient(create_app(settings), base_url="https://testserver")
+
+
+def spending(client, page, read, card):
+    """One request to every route that costs credit."""
+    sound = {"clip": ("clip.wav", wav(), "audio/wav")}
+    photo = {"image": ("p.jpg", b"\xff\xd8\xff" + b"0" * 50, "image/jpeg")}
+    return [
+        client.post("/api/scans", files=photo, data={"language": "hi-IN"}),
+        client.post(f"/api/reads/{read}/clips", files=sound),
+        client.get(f"/api/pages/{page}/words/0/speech"),
+        client.get(f"/api/pages/{page}/words/0/meaning?to=en-IN"),
+        client.post(f"/api/pages/{page}/words/0/try", files=sound),
+        client.get(f"/api/pages/{page}/sentences/0/speech"),
+        client.get(f"/api/pages/{page}/example/0/speech"),
+        client.get(f"/api/pages/{page}/sentences/0/translation?to=en-IN"),
+        client.post(f"/api/pages/{page}/note", files=sound),
+        client.post(f"/api/pages/{page}/cards"),
+        client.get(f"/api/cards/{card}/speech"),
+        client.post(f"/api/cards/{card}/answer", files=sound),
+    ]
+
+
+def test_nothing_is_spent_without_an_access_code(mock, tmp_path):
+    with guarded(mock, tmp_path, CODE) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/api/start").json()["allowed"] is False
+        page = add(client)["id"]
+        read = client.post(f"/api/pages/{page}/reads").json()["id"]
+        replies = spending(client, page, read, 1)
+        assert {(r.status_code, r.json()["detail"]) for r in replies} == {(403, "need_access")}
+        needs = [[d.call.__name__ for d in r.dependant.dependencies] for r in client.app.routes if hasattr(r, "dependant")]
+        costly = [names for names in needs if "spender" in names]
+        assert len(costly) == len(replies)  # a new route that spends belongs in the list above
+        assert mock.calls() == []
+
+
+def test_a_code_lets_a_browser_in_and_is_never_sent_back(mock, tmp_path):
+    with guarded(mock, tmp_path, CODE, OTHER, visitor_limit=0.1) as client:
+        wrong = client.post("/api/access", json={"code": "kaan-guess"})
+        assert (wrong.status_code, wrong.json()["detail"]) == (403, "wrong_code")
+        assert client.get("/api/start").json()["allowed"] is False
+        right = client.post("/api/access", json={"code": f" {OTHER} "})
+        assert right.json() == {"allowed": True}
+        assert client.get("/api/start").json()["allowed"] is True
+        page = add(client)["id"]
+        for sentence in (0, 1, 0, 1):  # no limit for one person, whatever visitor_limit says
+            assert client.get(f"/api/pages/{page}/sentences/{sentence}/speech").status_code == 200
+        client.cookies.clear()
+        assert client.get("/api/start").json()["allowed"] is False
+        for reply in (wrong, right):
+            assert OTHER not in reply.text + str(reply.headers) and digest(OTHER) not in reply.text + str(reply.headers)
+
+
+def test_a_code_link_opens_the_page_and_leaves_the_address_clean(mock, tmp_path):
+    with guarded(mock, tmp_path, CODE) as client:
+        reply = client.get(f"/?code={CODE}&from=form", follow_redirects=False)
+        assert (reply.status_code, reply.headers["location"]) == (303, "/?from=form")
+        assert reply.headers["cache-control"] == "no-store"
+        cookie = reply.headers["set-cookie"].lower()
+        assert all(word in cookie for word in ("httponly", "secure", "samesite=lax"))
+        assert CODE not in str(reply.headers) and digest(CODE) not in str(reply.headers)
+        assert client.get("/api/start").json()["allowed"] is True
+        client.cookies.clear()
+        reply = client.get("/?code=nonsense", follow_redirects=False)
+        assert reply.headers["location"] == "/?access=wrong_code#/access"
+        assert client.get("/api/start").json()["allowed"] is False
+
+
+def test_a_withdrawn_code_stops_working(mock, tmp_path):
+    with guarded(mock, tmp_path, CODE, OTHER) as client:
+        client.post("/api/access", json={"code": CODE})
+        cookies = dict(client.cookies)
+    with guarded(mock, tmp_path, OTHER) as client:
+        client.cookies.update(cookies)
+        assert client.get("/api/start").json()["allowed"] is False
+        page = add(client)["id"]
+        assert client.get(f"/api/pages/{page}/sentences/0/speech").json()["detail"] == "need_access"
+
+
+def test_wrong_codes_are_limited(mock, tmp_path):
+    with guarded(mock, tmp_path, CODE) as client:
+        replies = [client.post("/api/access", json={"code": f"guess {n}"}).status_code for n in range(12)]
+        assert replies == [403] * 10 + [429] * 2
+        assert client.post("/api/access", json={"code": CODE}).status_code == 429
+        assert "too_many_codes" in client.get(f"/?code={CODE}", follow_redirects=False).headers["location"]
+
+
+def test_the_days_total_still_holds_with_a_code(mock, tmp_path):
+    photo = {"image": ("p.jpg", b"\xff\xd8\xff" + b"0" * 50, "image/jpeg")}
+    with guarded(mock, tmp_path, CODE, visitor_limit=0.1, daily_limit=0.9) as client:
+        client.get(f"/?code={CODE}")
+        said = [client.post("/api/scans", files=photo, data={"language": "hi-IN"}) for _ in range(3)]
+        assert [r.status_code for r in said] == [200, 200, 429]
+        assert said[2].json()["detail"] == "day_limit"
+
+
+def test_without_codes_nothing_changes(client):
+    assert client.get("/api/start").json()["allowed"] is True
+    assert client.get("/?code=anything", follow_redirects=False).headers["location"] == "/"
+    assert client.post("/api/access", json={"code": "anything"}).json() == {"allowed": True}
+
+
+def test_a_database_from_before_access_codes_is_brought_up_to_date(tmp_path):
+    old = sqlite3.connect(tmp_path / "panna.db")
+    old.execute("CREATE TABLE readers (id TEXT PRIMARY KEY, created REAL NOT NULL, tz INTEGER NOT NULL DEFAULT 0, goal INTEGER NOT NULL DEFAULT 365)")
+    old.execute("INSERT INTO readers VALUES ('someone', 1, 330, 365)")
+    old.commit()
+    old.close()
+    store = Store(tmp_path)
+    assert store.access("someone") == ""
+    store.reader("someone", None)
+    assert store.one("SELECT tz FROM readers WHERE id = 'someone'")["tz"] == 330
+    store.close()

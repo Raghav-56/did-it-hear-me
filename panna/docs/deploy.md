@@ -15,6 +15,17 @@ Browsers only allow the microphone over https, so a public copy needs a domain a
 
 5. Open the address on a phone, allow the microphone and read the sample page.
 
+**Letting only some people read.** Reading, listening and questions use your credit. To keep a public copy for people you choose, make a long random code and put its SHA-256 in `.env`:
+
+```bash
+code="kaan-$(openssl rand -hex 12)"; echo "$code"   # keep this somewhere safe
+printf %s "$code" | sha256sum                       # goes in PANNA_ACCESS_CODES_SHA256
+```
+
+People type the code in the app, or follow `https://panna.example.com/?code=THE-CODE`, which opens Kaan and takes the code out of the address bar. Several hashes can stand side by side, with commas between them. Take one out and restart, and everyone who used that code is locked out again. Kaan doesn't log addresses, but check that your proxy's log doesn't keep the `code` part either.
+
+Everyone else still sees the home page and the video. The total for the day, `PANNA_DAILY_LIMIT_RS`, holds for people with a code too. The "Ask Raghav for access" link in `static/app.js` points at this repository's issues, so change it to yours.
+
 **Behind Cloudflare's proxy** (an orange cloud on the DNS record), every visitor reaches Caddy from one of Cloudflare's addresses, so strangers would share one spending limit. Pass on the real address instead:
 
 ```

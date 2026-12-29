@@ -1,7 +1,7 @@
 import { api } from "./api.js";
-import { closeMics, fromSounds, onFailure, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js?v=b63a8e82";
+import { closeMics, fromSounds, onFailure, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js?v=3220984a";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=b63a8e82";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=3220984a";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -40,6 +40,7 @@ function tell(message) {
   noticeTimer = setTimeout(() => (notice.hidden = true), 7000);
 }
 const complain = (error) => {
+  if (error.message === "need_access") return go("#/access");
   if (!errorText(error)) return;
   if (error.message === "unknown" || !(error.message in t("errors"))) console.error(error);
   tell(errorText(error));
@@ -230,6 +231,7 @@ async function home(here) {
   leave = () => opening?.stop();
 
   const begin = async (watching = false) => {
+    if (!start.allowed) return go("#/access");
     if (busy) return;
     busy = true;
     const sample = start.samples[chosen];
@@ -248,8 +250,9 @@ async function home(here) {
       busy = false;
     }
   };
-  const watch = () => button(t("watch_slip"), held(() => begin(true)), "go.call");
-  const addOne = () => button(t("add_page"), () => go("#/add"), "plain");
+  // Without access there is still the video, and the page on this screen that reads itself.
+  const watch = () => (start.allowed ? button(t("watch_slip"), held(() => begin(true)), "go.call") : h("a.go.call", { href: "/demo.mp4" }, t("watch_video")));
+  const addOne = () => (start.allowed ? button(t("add_page"), () => go("#/add"), "plain") : button(t("read_with"), () => go("#/access"), "plain"));
 
   const holder = h("div.compact.holder");
   const parts = h("div.wrap.parts");
@@ -319,7 +322,7 @@ async function home(here) {
           h("h1", {}, h("span", {}, t("tagline")), " ", h("span", {}, t("tagline_2"))),
           h("p", {}, t("intro")),
           start.due ? h("div.row.today", {}, h("strong", {}, t("recall_due", start.due)), button(t("recall_now"), () => go("#/recall"), "go")) : null,
-          h("div.row.acts", {}, watch(), h("p.aside", {}, t("watch_note")), addOne()),
+          h("div.row.acts", {}, watch(), h("p.aside", {}, t(start.allowed ? "watch_note" : "video_note")), addOne()),
         ),
         holder,
       ),
@@ -367,7 +370,45 @@ async function shrink(file) {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
 }
 
+// --- access ----------------------------------------------------------------------
+
+const ASK = `https://github.com/Raghav-56/kaan/issues/new?${new URLSearchParams({
+  title: "Access to Kaan",
+  body: "Hi Raghav, I'd like to read with Kaan.\n\nHow to reach me with a code (anyone can read this issue): ",
+})}`;
+
+/** Reading spends the owner's Sarvam credit, so a shared copy can ask for a code first. */
+function access() {
+  if (start.allowed) return go("#/");
+  const code = h("input", { autocomplete: "off", autocapitalize: "off", spellcheck: false, maxLength: 200, required: true });
+  const enter = held(async () => {
+    if (!code.value.trim()) return code.focus();
+    await api("/access", { method: "POST", json: { code: code.value } });
+    start = await api("/start");
+    go("#/");
+    tell(t("access_open"));
+  });
+  const submit = h("button.go", { type: "submit" }, t("access_enter"));
+  const form = h("form.stack", { onsubmit: (event) => (event.preventDefault(), enter({ currentTarget: submit })) }, h("label.field", {}, t("access_code"), code), submit);
+  main.replaceChildren(
+    h(
+      "div.narrow",
+      {},
+      h(
+        "section.sheet.stack",
+        {},
+        h("h1.title", {}, t("read_with")),
+        h("p", {}, t("access_why")),
+        form,
+        h("p", {}, t("access_none"), " ", h("a", { href: ASK, target: "_blank", rel: "noopener" }, t("access_ask")), ". ", t("access_public")),
+        h("p", {}, h("a", { href: "https://github.com/Raghav-56/kaan#run-it-yourself" }, t("access_own"))),
+      ),
+    ),
+  );
+}
+
 async function add() {
+  if (!start.allowed) return go("#/access");
   let code = localStorage.getItem("panna.sample") || "hi-IN";
   const area = h("textarea", { maxLength: 6000 });
   const book = h("input", { maxLength: 120, value: localStorage.getItem("panna.book") || "" });
@@ -960,12 +1001,14 @@ async function show() {
   document.body.dataset.screen = screen || "home";
   try {
     if (screen === "add") await add();
+    else if (screen === "access") access();
     else if (screen === "recall") await recall(here);
     else if (screen === "page" && more === "recall") await recall(here, Number(id));
     else if (screen === "page") await reading(Number(id), here);
     else await home(here);
   } catch (error) {
     if (error.message === "no_page") return go("#/");
+    if (error.message === "need_access") return go("#/access");
     if (here()) stuck(error, show);
   }
   scrollTo(0, 0);
@@ -990,6 +1033,11 @@ async function open() {
     });
   }
   await show();
+  const wrong = new URLSearchParams(location.search).get("access"); // a code link that did not work
+  if (wrong) {
+    history.replaceState(null, "", `/${location.hash}`);
+    if (wrong in t("errors")) tell(t("errors")[wrong]);
+  }
 }
 
 onFailure(() => complain(new Error("sound_failed")));
