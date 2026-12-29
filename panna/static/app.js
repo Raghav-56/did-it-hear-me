@@ -1,7 +1,7 @@
 import { api } from "./api.js";
-import { closeMics, fromSounds, onFailure, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js?v=3220984a";
+import { closeMics, fromSounds, onFailure, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js?v=c8fa588f";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=3220984a";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=c8fa588f";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -251,7 +251,7 @@ async function home(here) {
     }
   };
   // Without access there is still the video, and the page on this screen that reads itself.
-  const watch = () => (start.allowed ? button(t("watch_slip"), held(() => begin(true)), "go.call") : h("a.go.call", { href: "/demo.mp4" }, t("watch_video")));
+  const watch = () => (start.allowed ? button(t("watch_slip"), held(() => begin(true)), "go.call") : h("a.go.call", { href: "/demo.mp4?v=2" }, t("watch_video")));
   const addOne = () => (start.allowed ? button(t("add_page"), () => go("#/add"), "plain") : button(t("read_with"), () => go("#/access"), "plain"));
 
   const holder = h("div.compact.holder");
