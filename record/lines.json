@@ -11,6 +11,7 @@
  {"id": "langs", "lang": "en-IN", "voice": "ishita", "say": "Ten Indian languages, and English."},
  {"id": "follow", "lang": "en-IN", "voice": "ratan", "say": "Saaras hears every word, and the page takes ink as you read."},
  {"id": "word", "lang": "en-IN", "voice": "ratan", "say": "Tap a word to hear it, and to see what it means here. And if Kaan misheard you, you have the last word."},
+ {"id": "score", "lang": "en-IN", "voice": "ratan", "say": "We tested it on pages it had never seen, in all eleven languages. It caught ninety one of every hundred planted slips, and wrongly flagged about one good word in a hundred."},
  {"id": "cross", "lang": "en-IN", "voice": "ishita", "say": "And when Kaan can't hear you over the room, it tells you."},
  {"id": "stick", "lang": "en-IN", "voice": "ishita", "say": "Now the part that makes it stick. Kaan asks you about the page, and you answer out loud."},
  {"id": "right", "lang": "en-IN", "voice": "ishita", "say": "The page was in Hindi. The answer was in English. Kaan marks it right, and shows you the line it came from."},
