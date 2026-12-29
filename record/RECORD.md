@@ -25,7 +25,7 @@ python3 record/narrate.py      # 26 clips into record/voice/, about Rs 5
 
 `record/lines.json` has each line with its Bulbul v3 voice and language.
 
-To use a real person's reading instead of Bulbul's, save it as `record/reader.wav` (the page in the photo, read aloud) and tell the editor.
+To record with a real person's reading in place of Bulbul's, save it as `record/reader.m4a` (or .wav, .mp3, .ogg, .webm) before running `record.py`. That file is ignored by git, so it stays on the computer.
 
 ## What it records
 

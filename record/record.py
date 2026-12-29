@@ -117,6 +117,11 @@ async def voices(play, base: str) -> dict:
         assert parts, "no speech came back"
         made[name] = parts
     await other.dispose()
+    own = next((HERE / f"reader.{kind}" for kind in ("wav", "mp3", "ogg", "webm", "m4a") if (HERE / f"reader.{kind}").exists()), None)
+    if own:  # a real person's reading; as an mp3, because Playwright's Chromium cannot open an m4a
+        file = OUT / "reader.mp3"
+        subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", str(own), "-ac", "1", "-b:a", "128k", str(file)], check=True)
+        made["read"] = [file.read_bytes()]
     return made
 
 
@@ -148,14 +153,16 @@ async def take(base: str, allow_demo: bool) -> None:
         size = {"x": 0, "y": 0, "width": 1280, "height": 720, "scale": 1}
         first = await cdp.send("Page.captureScreenshot", {"format": "png"})
         wide = int.from_bytes(base64.b64decode(first["data"])[16:20], "big")
-        if wide < 1920:
-            size["scale"] = 1920 / wide
-        clip = {} if wide >= 1920 else {"clip": size}
+        size["scale"] = 1920 / wide
+        outright = wide < 1920 or bool(os.environ.get("CLIP"))
         now = lambda: round(time.monotonic() - t0, 3)  # noqa: E731
 
         async def film():
             while on:
                 at = now()
+                if outright:  # the box is measured from the top of the page, not of the window
+                    size["y"] = await page.evaluate("scrollY")
+                clip = {"clip": size} if outright else {}
                 shot = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 92, **clip})
                 file = shots / f"{len(frames):05}.jpg"
                 file.write_bytes(base64.b64decode(shot["data"]))
@@ -175,7 +182,8 @@ async def take(base: str, allow_demo: bool) -> None:
 
         async def say(name: str):
             for i, sound in enumerate(voice[name]):
-                said.append({"file": f"{name}{i}.mp3", "at": now()})
+                file = "reader.mp3" if name == "read" and (OUT / "reader.mp3").exists() else f"{name}{i}.mp3"
+                said.append({"file": file, "at": now()})
                 await page.evaluate("(b) => __say(b)", base64.b64encode(sound).decode())
                 await page.wait_for_timeout(900)
 
