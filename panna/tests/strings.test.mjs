@@ -12,3 +12,8 @@ test("the figures on the home page name what they count", () => {
 });
 
 test("an error nobody planned for still gets a sentence", () => assert.equal(errorText(new Error("?")), t("errors").unknown));
+
+test("the home page says that sound waits for a press, and a held or failed sound has words", () => {
+  assert.match(t("watch_note"), /^Press to hear/);
+  for (const problem of ["sound_held", "sound_failed"]) assert.notEqual(errorText(new Error(problem)), t("errors").unknown);
+});
