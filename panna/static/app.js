@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=0dccb2d9";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
