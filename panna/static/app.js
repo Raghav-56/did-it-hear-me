@@ -1,7 +1,7 @@
 import { api } from "./api.js";
-import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
+import { closeMics, fromSounds, onFailure, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js?v=b63a8e82";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=67647653";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=b63a8e82";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -521,6 +521,7 @@ async function reading(id, here) {
   async function begin(watching = false, sound = undefined) {
     if (!start.ready) throw new Error("no_key");
     hush();
+    if (watching) sound ??= new AudioContext();
     let over = () => {};
     let failed = null;
     const open = watching
@@ -587,6 +588,13 @@ async function reading(id, here) {
     }
     if (!live) return recorder.stop();
     const mine = recorder;
+    // The example stands still until its sound may play, so ask for the tap that lets it.
+    if (watching && sound.state === "suspended") {
+      complain(new Error("sound_held"));
+      const wake = () => sound.state === "suspended" && sound.resume();
+      addEventListener("pointerup", wake, { once: true });
+      addEventListener("keydown", wake, { once: true });
+    }
     setTimeout(() => live && recorder === mine && !watching && loudest < 0.004 && complain(new Error("mic_quiet")), 7000);
     // The listening test beside this app found that a voice below the room's own noise is where words get lost.
     setTimeout(() => live && recorder === mine && !watching && loudest >= 0.004 && !mine.hears() && complain(new Error("mic_faint")), 10000);
@@ -983,6 +991,8 @@ async function open() {
   }
   await show();
 }
+
+onFailure(() => complain(new Error("sound_failed")));
 
 let opened = false;
 useInterface(current);

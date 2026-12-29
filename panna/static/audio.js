@@ -173,6 +173,10 @@ export const wavBlob = (samples) => new Blob([encodeWav(samples)], { type: "audi
 // element that has once played inside a tap may play again later.
 const speaker = new Audio();
 let endCurrent = null;
+let failed = () => {};
+
+/** Whom to tell when a sound that was asked for cannot be played. */
+export const onFailure = (tell) => (failed = tell);
 
 function unlock() {
   removeEventListener("pointerup", unlock, true);
@@ -198,10 +202,15 @@ export function play(blob) {
       resolve();
     };
     endCurrent = end;
+    // Being replaced by the next sound is not a failure.
+    const fail = (error) => {
+      if (endCurrent === end && error?.name !== "AbortError") failed();
+      end();
+    };
     speaker.onended = end;
-    speaker.onerror = end;
+    speaker.onerror = () => fail();
     speaker.src = url;
-    speaker.play().catch(end);
+    speaker.play().catch(fail);
   });
 }
 

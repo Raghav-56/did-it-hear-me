@@ -4,7 +4,7 @@ const en = {
   tagline: "Read aloud.",
   tagline_2: "The page listens.",
   intro: "Kaan follows your voice through a page of any printed book, underlines the words that came out differently, and asks about the page later, so you remember it.",
-  watch_note: "With sound. No microphone needed.",
+  watch_note: "Press to hear it read. No microphone needed.",
   page_says: "The page says",
   reader_said: "The reader said",
   blue: "blue",
@@ -53,7 +53,7 @@ const en = {
   not_read_yet: "Not read yet",
   read_as_printed: (p) => `${p}% as printed`,
   home: "Home",
-  demo_banner: "Demo: a stand-in is answering, not Sarvam. It cannot really hear you.",
+  demo_banner: "Demo: a stand-in is answering, not Sarvam. It plays beeps for speech, and cannot really hear you.",
   no_key_banner: "Kaan has no Sarvam key yet, so it can show pages but not listen. Set SARVAM_API_KEY and restart.",
 
   add_title: "Add a page",
@@ -147,6 +147,8 @@ const en = {
   privacy: "Your voice goes to Sarvam to be written down. Kaan keeps the words, never the recording.",
 
   errors: {
+    sound_held: "Your browser is holding the sound back. Tap anywhere on the page to start it.",
+    sound_failed: "That sound could not play. Check your volume and try again.",
     offline: "No connection. Check your internet and try again.",
     mic_blocked: "The microphone is blocked. Allow it for this site in your browser, then try again.",
     mic_missing: "No microphone found. Connect one and try again.",
@@ -176,7 +178,7 @@ const hi = {
   tagline: "ज़ोर से पढ़िए।",
   tagline_2: "पन्ना सुनता है।",
   intro: "किसी भी छपी किताब का पन्ना पढ़िए। कान आपकी आवाज़ के साथ चलता है, जो शब्द अलग सुनाई दें उन्हें रेखांकित करता है, और बाद में पन्ने के बारे में पूछता है, ताकि वह याद रहे।",
-  watch_note: "आवाज़ के साथ। माइक की ज़रूरत नहीं।",
+  watch_note: "दबाइए और सुनिए। माइक की ज़रूरत नहीं।",
   page_says: "पन्ने पर है",
   reader_said: "पढ़ा गया",
   blue: "नीला",
@@ -225,7 +227,7 @@ const hi = {
   not_read_yet: "अभी नहीं पढ़ा",
   read_as_printed: (p) => `${p}% छपे जैसा`,
   home: "होम",
-  demo_banner: "डेमो: जवाब Sarvam नहीं, एक नकली सर्वर दे रहा है। यह सच में आपको सुन नहीं सकता।",
+  demo_banner: "डेमो: जवाब Sarvam नहीं, एक नकली सर्वर दे रहा है। आवाज़ की जगह बीप बजती है, और यह सच में आपको सुन नहीं सकता।",
   no_key_banner: "कान के पास अभी Sarvam की key नहीं है। SARVAM_API_KEY सेट करके दोबारा चलाएँ।",
 
   add_title: "पन्ना जोड़ें",
@@ -319,6 +321,8 @@ const hi = {
   privacy: "आपकी आवाज़ लिखे जाने के लिए Sarvam तक जाती है। कान शब्द रखता है, रिकॉर्डिंग नहीं।",
 
   errors: {
+    sound_held: "ब्राउज़र ने आवाज़ रोक रखी है। शुरू करने के लिए पन्ने पर कहीं भी छुएँ।",
+    sound_failed: "वह आवाज़ नहीं चल सकी। आवाज़ का स्तर जाँचें और फिर कोशिश करें।",
     offline: "इंटरनेट नहीं है। जाँचकर फिर कोशिश करें।",
     mic_blocked: "माइक बंद है। ब्राउज़र में इस साइट को माइक की अनुमति दें, फिर कोशिश करें।",
     mic_missing: "माइक नहीं मिला। जोड़कर फिर कोशिश करें।",

@@ -119,22 +119,21 @@ label.field small { font-weight: 400; color: var(--pale); }
 main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inline: auto; }
 
 /* --- the name, hanging from its line ---
-   Devanagari letters hang from a headline. Here the name's own headline runs on across
-   the page. The numbers are the bar of these letters at this weight, in ems. */
+   Devanagari letters hang from a headline. At the foot of the home page the name's own
+   headline runs on across the page. The numbers are the bar of these letters at this weight, in ems. */
 .hang { font: 750 1em/1 "Name", "Anek", sans-serif; position: relative; display: inline-block; }
 .hang::after { content: ""; position: absolute; left: calc(100% - 0.06em); top: 0.014em; width: 100vw; height: 0.123em; background: currentColor; pointer-events: none; }
 
 /* --- home --- */
 [data-screen="home"] main { width: 100%; padding: 0; }
-[data-screen="home"] #top { width: 100%; padding: 1.75rem max(1.5rem, calc((100% - 78rem) / 2 + 1.5rem)) 0.5rem; overflow-x: clip; }
+[data-screen="home"] #top { width: 100%; align-items: baseline; padding: 1.75rem max(1.5rem, calc((100% - 78rem) / 2 + 1.5rem)) 1rem; }
 [data-screen="home"] .mark { font-size: 2.25rem; }
 .mark .latin { margin-left: 0.4em; font-size: 0.64em; font-weight: 600; font-stretch: 88%; }
-[data-screen="home"] #top .switch { margin-top: 0.625rem; }
-body:not([data-screen="home"]) .mark .latin, body:not([data-screen="home"]) .mark .hang::after { display: none; }
+.mark .hang::after, body:not([data-screen="home"]) .mark .latin { display: none; }
 .wrap { width: min(78rem, 100%); margin-inline: auto; padding-inline: 1.5rem; }
 [data-screen="home"] .banner { width: min(78rem, 100%); }
 
-.hero { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; padding-block: 1.25rem 2.25rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; padding-block: 0.75rem 2.25rem; }
 .lede h1 { font-size: clamp(2.875rem, 6.4vw, 5.5rem); font-weight: 760; font-stretch: 78%; line-height: 0.98; letter-spacing: -0.012em; color: var(--page); }
 .lede h1:lang(hi) { line-height: 1.22; letter-spacing: 0; font-size: clamp(2.5rem, 5.2vw, 4.5rem); }
 .lede h1 span { display: block; }
@@ -286,7 +285,7 @@ noscript p { padding: 3rem 1.5rem; font-size: 1.25rem; }
 @media (max-width: 52rem) {
   main { padding: 0.5rem 0 6rem; }
   #top, .banner, .wrap { padding-inline: 1.25rem; }
-  [data-screen="home"] #top { padding: 1.25rem 1.25rem 0.25rem; }
+  [data-screen="home"] #top { padding: 1.25rem 1.25rem 0.625rem; }
   [data-screen="home"] .mark { font-size: 1.875rem; }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 1rem 1.25rem; }
   .lede > p { margin-top: 0.875rem; font-size: 1.0625rem; }
