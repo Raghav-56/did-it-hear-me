@@ -1,0 +1,105 @@
+diff --git a/panna/panna/app.py b/panna/panna/app.py
+index e112141..89e0a50 100644
+--- a/panna/panna/app.py
++++ b/panna/panna/app.py
+@@ -112,6 +112,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+     @asynccontextmanager
+     async def lifespan(app: FastAPI):
+         app.state.store = Store(settings.data_dir)
++        store = app.state.store
++        # An empty list after revocation must not reopen a protected installation.
++        store.run("CREATE TABLE IF NOT EXISTS access_policy (guarded INTEGER PRIMARY KEY)")
++        if settings.access_codes or store.one("SELECT 1 FROM readers WHERE access != '' LIMIT 1"):
++            store.run("INSERT OR IGNORE INTO access_policy VALUES (1)")
++        app.state.guarded = bool(store.one("SELECT 1 FROM access_policy"))
+         app.state.sarvam = Sarvam(settings)
+         yield
+         await app.state.sarvam.close()
+@@ -131,7 +137,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+     def cookie(request: Request, response: Response) -> str:
+         """The name in this browser's cookie, or a new one."""
+         name = request.cookies.get("panna", "")
+-        if len(name) != 32 or not name.isalnum():
++        if len(name) != 32 or not app.state.store.one("SELECT 1 FROM readers WHERE id = ?", name):
+             name = secrets.token_hex(16)
+             secure = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+             response.set_cookie(
+@@ -165,7 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+             rest = [(k, v) for k, v in request.query_params.multi_items() if k not in ("code", "access")]
+             response = RedirectResponse("/", 303, headers={"Cache-Control": "no-store"})
+             wrong = None
+-            if settings.access_codes:
++            if app.state.guarded:
+                 name = cookie(request, response)
+                 app.state.store.reader(name, None)
+                 wrong = unlock(name, request, code[:200])
+@@ -234,7 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+         return Reader(name, address(request))
+ 
+     def may_spend(who: Reader) -> bool:
+-        return not settings.access_codes or listed(who.store.access(who.id))
++        return not app.state.guarded or listed(who.store.access(who.id))
+ 
+     async def spender(who: Annotated[Reader, Depends(reader)]) -> Reader:
+         """A reader whose request will cost Sarvam credit."""
+@@ -245,7 +251,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+         day = datetime.now(UTC).date().isoformat()
+         if who.store.spent(day) >= settings.daily_limit:
+             raise fail(429, "day_limit")
+-        if settings.access_codes:
++        if app.state.guarded:
+             return who  # someone with a code has only the day's total to keep to
+         if who.store.spent(day, who.id) >= settings.visitor_limit:
+             raise fail(429, "visitor_limit")
+@@ -307,7 +313,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+ 
+     @app.post("/api/access")
+     async def access(body: AccessCode, request: Request, who: Who) -> dict:
+-        if settings.access_codes and (wrong := unlock(who.id, request, body.code)):
++        if app.state.guarded and (wrong := unlock(who.id, request, body.code)):
+             raise fail(429 if wrong == "too_many_codes" else 403, wrong)
+         return {"allowed": True}
+ 
+diff --git a/panna/tests/test_app.py b/panna/tests/test_app.py
+index 787577f..9e98cf7 100644
+--- a/panna/tests/test_app.py
++++ b/panna/tests/test_app.py
+@@ -553,6 +553,38 @@ def test_a_code_link_opens_the_page_and_leaves_the_address_clean(mock, tmp_path)
+         assert client.get("/api/start").json()["allowed"] is False
+ 
+ 
++@pytest.mark.parametrize("link", [False, True])
++def test_only_issued_cookies_can_be_authorized(mock, tmp_path, link):
++    with guarded(mock, tmp_path, CODE) as client:
++        supplied = "a" * 32
++        client.cookies.set("panna", supplied, domain="testserver.local", path="/")
++        if link:
++            client.get(f"/?code={CODE}")
++        else:
++            assert client.post("/api/access", json={"code": CODE}).status_code == 200
++        assert client.get("/api/start").json()["allowed"]
++        client.cookies.clear()
++        client.cookies.set("panna", supplied)
++        page = add(client)["id"]
++        reply = client.get(f"/api/pages/{page}/words/0/speech")
++        assert (reply.status_code, mock.calls()) == (403, [])
++
++
++def test_removing_the_last_code_keeps_spending_locked(mock, tmp_path):
++    with guarded(mock, tmp_path, CODE) as client:
++        client.get(f"/?code={CODE}")
++        assert client.get("/api/start").json()["allowed"]
++        cookies = dict(client.cookies)
++    with guarded(mock, tmp_path) as client:
++        client.cookies.update(cookies)
++        page = add(client)["id"]
++        assert client.get(f"/api/pages/{page}/words/0/speech").status_code == 403
++        client.cookies.clear()
++        assert client.get("/api/start").json()["allowed"] is False
++        assert client.post("/api/access", json={"code": CODE}).status_code == 403
++        assert mock.calls() == []
++
++
+ def test_a_withdrawn_code_stops_working(mock, tmp_path):
+     with guarded(mock, tmp_path, CODE, OTHER) as client:
+         client.post("/api/access", json={"code": CODE})

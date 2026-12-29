@@ -1,0 +1,46 @@
+diff --git a/panna/panna/app.py b/panna/panna/app.py
+index e112141..a49d2c8 100644
+--- a/panna/panna/app.py
++++ b/panna/panna/app.py
+@@ -18,6 +18,8 @@ from typing import Annotated
+ from urllib.parse import urlencode
+ 
+ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
++from fastapi.exception_handlers import request_validation_exception_handler
++from fastapi.exceptions import RequestValidationError
+ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+ from fastapi.staticfiles import StaticFiles
+ from pydantic import BaseModel, Field
+@@ -183,6 +185,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
+             response.headers.setdefault("Cache-Control", "no-cache")
+         return response
+ 
++    @app.exception_handler(RequestValidationError)
++    async def invalid_input(request: Request, error: RequestValidationError):
++        if request.scope.get("endpoint") is access:
++            return JSONResponse({"detail": "invalid_code"}, status_code=422)
++        return await request_validation_exception_handler(request, error)
++
+     @app.exception_handler(SarvamError)
+     async def sarvam_failed(_: Request, error: SarvamError):
+         return JSONResponse({"detail": error.code}, status_code=502)
+diff --git a/panna/tests/test_app.py b/panna/tests/test_app.py
+index 787577f..34ff95e 100644
+--- a/panna/tests/test_app.py
++++ b/panna/tests/test_app.py
+@@ -538,6 +538,15 @@ def test_a_code_lets_a_browser_in_and_is_never_sent_back(mock, tmp_path):
+             assert OTHER not in reply.text + str(reply.headers) and digest(OTHER) not in reply.text + str(reply.headers)
+ 
+ 
++@pytest.mark.parametrize("value", [CODE + " " * 201, [CODE], {"nested": digest(CODE)}])
++def test_invalid_access_body_does_not_echo_secrets(mock, tmp_path, value):
++    with guarded(mock, tmp_path, CODE) as client:
++        reply = client.post("/api/access", json={"code": value})
++        assert reply.status_code == 422
++        assert CODE not in reply.text + str(reply.headers)
++        assert digest(CODE) not in reply.text + str(reply.headers)
++
++
+ def test_a_code_link_opens_the_page_and_leaves_the_address_clean(mock, tmp_path):
+     with guarded(mock, tmp_path, CODE) as client:
+         reply = client.get(f"/?code={CODE}&from=form", follow_redirects=False)
