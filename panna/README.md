@@ -4,15 +4,15 @@
 
 Photograph a page of any printed book and read it out. Kaan follows you word by word and the page takes ink as you go. It underlines the words that came out differently, says them for you, and explains them in your language. Then it asks you about the page, out loud, and again over the following weeks.
 
-**No time to read, or no microphone?** Open a sample page and press *Watch an example*. Bulbul reads it with a few words wrong on purpose, and Kaan follows and underlines them as it would for you. That works in every language here, including the ones you don't read.
+**No time to read, or no microphone?** Open a sample page and press *Watch an example*, or press *Watch it catch a slip* on the home page. Bulbul reads it with a few words wrong on purpose, and Kaan follows and underlines them as it would for you. That works in every language here, including the ones you don't read.
 
 It works in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia and English. Built for the Sarvam Year-End Hackathon, in the Read More Books track.
 
-**Status:** it runs on the live Sarvam API at [panna.raghav56.tech](https://panna.raghav56.tech). Tested so far with synthetic voices, not yet with real readers.
+**Status:** it runs on the live Sarvam API at [kaan.raghav56.tech](https://kaan.raghav56.tech). Tested with synthetic voices, and by one person reading one short page.
 
-![A Hindi page after reading: one word underlined because something else was heard, one dotted because it was passed over](docs/reading.png)
+![A Hindi page after a reading, with the word for blue underlined because the reader said the word for new](../docs/reading.jpg)
 
-*The screen after a reading, staged with the stand-in described below.*
+*After a reading, on the live Sarvam API. The page says नीली (blue), and Kaan heard नई (new).*
 
 *Kaan is Hindi for "ear". The code still uses the app's first name, panna, which means "page".*
 
@@ -89,13 +89,20 @@ node --test tests/*.test.mjs
 
 The tests run against [`mock_sarvam/`](mock_sarvam/server.py), which checks requests against Sarvam's documented rules and answers in the documented shapes, taking the strict reading where the docs are silent. They cover all eleven languages end to end, forty random readings with skips and repeats, and every failure the interface has a message for. They show that Kaan is right when it hears right. They say nothing about how well it hears.
 
-That is measured with the real API:
+That is measured with the real API, in two tests. Both use synthetic voices, so real readers will be harder.
+
+**The harder one** is [`bench.py`](bench.py): 220 readings in eleven languages by several voices, some with planted slips, stumbles, hiss, or people talking behind. It has two sets of pages. One was used to improve the matching ([results](results/bench-dev.md)). The other was kept back and run once, on the final code ([results](results/bench-held-out.md)): **91% of slips caught (448 of 492), and 1.2% of good words wrongly flagged (132 of 11,208)**. The weakest were Hindi, with 77% of slips caught, and Tamil, with 6.2% of good words flagged.
+
+```bash
+python3 bench.py score results/bench-held-out.json   # count it again from the saved answers, no key
+python3 bench.py run held-out                        # run it again, about ₹170
+```
+
+**The easy one** reads each language's sample page once as printed and once with planted slips:
 
 ```bash
 python3 start.py accuracy   # about ₹25
 ```
-
-Bulbul reads a sample page in each language, once as printed and once with planted slips. The table shows how many good words were flagged and how many slips were caught. The voices are synthetic and clear, with no noise, so real readers will be harder. This is one run.
 
 <!-- accuracy -->
 Measured on 29 December 2026 against the live Sarvam API.

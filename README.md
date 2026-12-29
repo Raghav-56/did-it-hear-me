@@ -1,25 +1,47 @@
 # Kaan (कान)
 
-**Read a book aloud, get help with words you stumble on, and review what you remember.**
+**Read a page of your own book aloud. Kaan follows every word, helps with the ones you trip on, and asks you about it later.**
 
-Kaan is Hindi for ear. It's an entry in the Read More Books track of the Sarvam Year-End Hackathon 2026. Kaan is the reading app, and its listening test shows when speech recognition can miss a quiet reader.
+Kaan is Hindi for ear. It's an entry in the Read More Books track of the Sarvam Year-End Hackathon 2026, for ten Indian languages and English.
 
-- **[Kaan](panna/)** (पन्ना, a page) is the app. Photograph a page of a printed book and read it out. Kaan follows you word by word, underlines the words that came out differently, and helps with them. Then it asks you about the page out loud, and again over the following weeks. It is built for ten Indian languages and English.
-- **[Did it hear me?](LISTENING_TEST.md)** tests when loud noise makes Sarvam's speech recognition miss words. The result informed Kaan's warning when it can't hear a voice above room noise.
+**[Try it](https://kaan.raghav56.tech)**: no microphone needed, press *Watch it catch a slip*.
 
-**[Try it](https://panna.raghav56.tech)** in a browser, or **[watch the video](https://panna.raghav56.tech/demo.mp4)** (about 2 minutes).
+![A Hindi page after a reading, with the word for blue underlined because the reader said the word for new](docs/reading.jpg)
 
-![A Hindi page after a reading. The word for blue is underlined, because the reader said the word for new](docs/reading.jpg)
+*Raghav reading a page to Kaan, on the live Sarvam API. The page says नीली (blue). He read नई (new), one planned slip, and Kaan underlined it.*
 
-*Kaan on the real Sarvam. The page says नीली (blue), the reader said नई (new), and Kaan underlined it.*
+## What it does
 
-## What we tested with the live Sarvam API
+1. **Any printed page.** Photograph it, and Document AI turns it into text.
+2. **It follows you.** Saaras hears each stretch of speech, Kaan places every word on the page, and the page takes ink as you read. A word that came out differently is underlined.
+3. **It helps, and you have the last word.** Tap a word to hear it, see what it means in that sentence, and try it again. If Kaan misheard, press *I had it right*.
+4. **It asks you about the page.** Answer aloud, in any language. If Kaan isn't sure you got it, it says so and lets you decide.
+5. **What you remembered stays in ink.** Kaan asks again after 1, 3, 7, 16 and 35 days.
 
-- **Reading along, the harder test.** Synthetic voices read 220 pages' worth of text in eleven languages, some with planted slips and some over noise. The first run caught 65% of 524 slips and wrongly flagged 6.7% of good words. The misses led to two bugs, both about pages that mix scripts. With those fixed, the same recordings score 89% and 1.2%. Pages kept back from the tuning are being measured next.
-- **Reading along, the easy test.** On the app's own sample pages it caught 70 of 70 slips and wrongly flagged 5 of 659 words.
-- **The listening test.** Bulbul v3 generated the test readings, and Saaras v4 transcribed them. You can recheck every saved score without an API key.
+![A Hindi question answered in English, marked "All of it", with the line on the page that holds the answer](docs/recall.jpg)
 
-## Run Kaan
+*Kaan asks in Hindi what colour the book was. A synthetic voice answers in English, and Kaan marks it against the line from the page.*
+
+## How well it hears
+
+On pages kept back until the code was final, with synthetic voices, in all eleven languages:
+
+| | |
+| --- | ---: |
+| Planted slips caught | **91%** (448 of 492) |
+| Good words wrongly flagged | **1.2%** (132 of 11,208) |
+
+Some languages do worse. It caught 77% of the slips in Hindi and 82% in Bengali, and it wrongly flagged 6.2% of good Tamil words and 3.3% in Malayalam. Hiss or people talking in the background made little difference.
+
+This is the first and only run on those pages. An earlier set of pages was used to improve the matching: there it went from 65% of slips caught and 6.7% of good words flagged to 89% and 1.2%. On the app's own short sample pages it caught 70 of 70, but those are easier.
+
+One person, Raghav, has read one short page to it: it caught the planned slip and flagged nothing else. Most test pages were machine-translated. How well Kaan follows other people, children or a busy room isn't measured, and neither is whether the reminders help.
+
+The numbers can be counted again from the saved results, with no key: `python3 bench.py score results/bench-held-out.json` in `panna/`, after `python3 start.py demo` has set it up.
+
+**[Did it hear me?](LISTENING_TEST.md)** is a separate listening test, with 608 clips, of when a loud noise makes Saaras miss words. Noise before or after a voice you can hear did no real harm, and noise on top did. Once a voice sank below the room's own hiss, words got lost, so Kaan tells you when no voice stands out from the room.
+
+## Run it yourself
 
 You need Python 3.11 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
 
@@ -29,44 +51,22 @@ python3 start.py          # asks for the key once, checks each product (about �
 python3 start.py demo     # no key: a stand-in answers, and the page says so
 ```
 
-On Windows, type `python` instead of `python3`. No time to read, or no microphone? Open a sample page, here or on [the live site](https://panna.raghav56.tech), and press *Watch an example*. The live site runs on the owner's Sarvam credit and stops at about ₹100 a day. There is more in [panna/README.md](panna/README.md).
+On Windows, type `python` instead of `python3`. The app is in `panna/`, its first name, which means page. [Its README](panna/README.md) explains how it follows a reader, how it's tested, and how to host it. The live site runs on the owner's Sarvam credit and stops at about ₹100 a day.
 
-## See the listening test
+## The seven Sarvam products in it
 
-Clone this repository and open `docs/index.html` in a browser to hear the clips and see what Saaras wrote. This rechecks the saved scores, with no key and at no cost:
+| Product | Its job |
+| --- | --- |
+| **Saaras v4** | Hears the reading, word by word with times, and the spoken answers in any language |
+| **Bulbul v4 Flash** | Reads sentences, hard words and questions aloud |
+| **Document AI** | Turns a photo of a page into text |
+| **Sarvam 105B** | Writes questions tied to a line on the page, and explains words |
+| **Sarvam Prism** | Judges how much of an answer was recalled, and how sure it is |
+| **Mayura** | Puts a sentence into the reader's other language |
+| **Dictate** | Turns a spoken thought into a margin note |
 
-```bash
-uv run paired.py results/rows.json
-uv run paired.py results/harder-rows.json
-```
-
-## What the listening test found
-
-Letters wrong, out of every 100 spoken. The table and its limits are in [LISTENING_TEST.md](LISTENING_TEST.md).
-
-| | No loud noise | Noise before | Same noise after | Noise on top |
-|---|---:|---:|---:|---:|
-| Normal voice | 0.8 | 0.9 | 0.9 | 7.8 |
-| Faint voice | 0.7 | 0.7 | 0.6 | 56.5 |
-| Voice buried in room hiss (follow-up) | 15.1 | 41.3 | 35.9 | not run |
-
-- A noise before or after a voice you can hear did no real harm. The same noise on top of the words did.
-- Once the voice was below the room's hiss, a loud noise anywhere in the clip hurt, and 17 of those 64 clips came back empty.
-
-After ten seconds without a voice that stands out above room noise, Kaan tells the reader it can't hear them.
-
-## Which Sarvam products it uses
-
-| Product | In Kaan | In the listening test |
-| --- | --- | --- |
-| **Saaras v4** | Hears the reading, word by word with times, and the spoken answers | The model being tested |
-| **Bulbul** | Reads sentences, hard words and questions (v4 Flash) | Speaks the test sentences (v3) |
-| **Document AI** | Turns a photo of a page into text | |
-| **Sarvam 105B** | Writes questions about the page and explains words | |
-| **Sarvam Prism** | Judges how much of an answer was recalled | |
-| **Mayura** | Puts a sentence into the reader's other language | |
-| **Dictate** | Turns a spoken thought into a margin note | |
+The listening test and the video's narration use Bulbul v3.
 
 ## Who wrote it
 
-The repository owner, with AI coding agents. Kaan's code and the video, with its synthetic voice-over, were made with Claude, and the listening test with Claude and Codex. Kaan's code is under the [MIT licence](panna/LICENSE).
+The repository owner, with AI coding agents. The app and the video were made with Claude, the listening test with Claude and Codex, and OpenAI models reviewed the accuracy and the copy. The app's code is under the [MIT licence](panna/LICENSE).
