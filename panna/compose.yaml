@@ -1,0 +1,30 @@
+services:
+  panna:
+    build: .
+    env_file: [{ path: .env, required: false }]
+    environment:
+      # The port below is only open to this machine, so the proxy in front can be trusted.
+      FORWARDED_ALLOW_IPS: "*"
+    ports: ["127.0.0.1:${PANNA_PORT:-8000}:8000"]
+    volumes: ["panna-data:/data"]
+    restart: unless-stopped
+
+  # Try the screens with no key: docker compose --profile demo up demo
+  demo:
+    profiles: [demo]
+    build: .
+    environment:
+      SARVAM_API_KEY: demo
+      SARVAM_BASE_URL: http://stand-in:8901
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on: [stand-in]
+
+  stand-in:
+    profiles: [demo]
+    build: .
+    command: python -m mock_sarvam.server
+    environment: { HOST: 0.0.0.0 }
+    healthcheck: { disable: true }
+
+volumes:
+  panna-data:

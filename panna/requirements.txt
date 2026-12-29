@@ -1,0 +1,5 @@
+fastapi==0.168.5
+httpx==0.29.0
+python-multipart==0.0.37
+sarvamai==0.1.52
+uvicorn[standard]==0.58.0

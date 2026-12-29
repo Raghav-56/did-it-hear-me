@@ -1,12 +1,47 @@
-# Did it hear me?
+# Kaan (कान)
 
-Does a loud noise just before you speak make speech recognition miss your words?
+**Read a page aloud. Remember it. And know when the listener can be trusted.**
 
-Built for the Sarvam Year-End Hackathon 2026, Beta Testers track. 
+Kaan is Hindi for ear. It is one project for the Sarvam Year-End Hackathon 2026, in the Read More Books track, in two parts:
 
-## Results so far (25 December 2026, by language added 28 December)
+- **[Panna](panna/)** (पन्ना, a page) is the app. Photograph a page of a printed book and read it out. Panna follows you word by word, underlines the words that came out differently, and helps with them. Then it asks you about the page out loud, and again over the following weeks. It is built for ten Indian languages and English.
+- **[Did it hear me?](LISTENING_TEST.md)** is the listening test. An app like this is only as good as its hearing, so this measures when a loud noise makes Sarvam's speech recognition miss your words.
 
-Letters wrong, out of every 100 spoken. Voices by `bulbul:v3`, recognition by `saaras:v4`.
+[Watch the video](docs/demo.mp4) (under 2 minutes)
+
+![A Hindi page after reading: one word underlined because something else was heard, one dotted because it was passed over](panna/docs/reading.png)
+
+*Panna after a reading, staged with a stand-in for Sarvam.*
+
+## What has run on the real Sarvam, and what has not
+
+- **The listening test has.** Its results come from Bulbul v3 and Saaras v4, and every saved score can be rechecked without a key.
+- **Panna has not, yet.** It is written to Sarvam's published documentation and tested against a stand-in that follows those documents. The screens in the video and the picture above come from the stand-in. How well Panna hears real readers is not measured.
+
+## Run Panna
+
+You need Python 3.11 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
+```bash
+cd panna
+python3 start.py          # asks for the key once, checks each product (about ₹3), opens the app
+python3 start.py demo     # no key: a stand-in answers, and the page says so
+```
+
+On Windows, type `python` instead of `python3`. No time to read, or no microphone? Open a sample page and press *Watch an example*. There is more in [panna/README.md](panna/README.md).
+
+## See the listening test
+
+Clone this repository and open `docs/index.html` in a browser to hear the clips and see what Saaras wrote. This rechecks the saved scores, with no key and at no cost:
+
+```bash
+uv run paired.py results/rows.json
+uv run paired.py results/harder-rows.json
+```
+
+## What the listening test found
+
+Letters wrong, out of every 100 spoken. The table and its limits are in [LISTENING_TEST.md](LISTENING_TEST.md).
 
 | | No loud noise | Noise before | Same noise after | Noise on top |
 |---|---:|---:|---:|---:|
@@ -14,71 +49,23 @@ Letters wrong, out of every 100 spoken. Voices by `bulbul:v3`, recognition by `s
 | Faint voice | 0.7 | 0.7 | 0.6 | 56.5 |
 | Voice buried in room hiss (follow-up) | 15.1 | 41.3 | 35.9 | not run |
 
-- **A noise before the sentence does not hurt a voice you can hear.** The difference is 0.0 to 0.3 letters in 100 (256 clips, 32 sentences).
-- **For a voice just below the room's hiss, a loud noise anywhere in the clip hurts,** even after the sentence: 26 more letters in 100 with noise before (range 14 to 39). It depends on the language, as the next table shows.
-- **Often it writes nothing at all.** With a loud noise, 17 of the 64 buried clips came back empty. Without one, none of 32 did. Moving the noise from before the sentence to after it hardly changed this: 8 of the 32 sentences came back empty both times, 1 only with noise before, and 6 of the 8 were English.
-- One possible reason is that the whole clip is turned down to suit its loudest part. We can't see inside the model, so this is a guess.
+- A noise before or after a voice you can hear did no real harm. The same noise on top of the words did.
+- Once the voice was below the room's hiss, a loud noise anywhere in the clip hurt, and 17 of those 64 clips came back empty.
 
-The buried voice, by language (8 sentences each, so these are rough):
+The two parts were built separately, in the same days. One thing has crossed over so far: because of the last result, Panna now tells the reader when no voice stands out from the room, instead of leaving them with a page that doesn't move.
 
-| | No loud noise | Noise before | Same noise after |
-|---|---:|---:|---:|
-| English | 15.0 | 76.8 | 76.8 |
-| Hindi | 10.6 | 25.0 | 26.3 |
-| Tamil | 32.5 | 60.0 | 39.2 |
-| Bengali | 2.3 | 3.6 | 1.3 |
+## Which Sarvam products it uses
 
-- English suffered most, and Bengali showed no clear harm.
-- **Correction, 28 December:** we first wrote that noise before is slightly worse than noise after, by 5 letters in 100. That gap comes almost entirely from Tamil. Without Tamil it is 0.3 (range -1.0 to 2.2), so we no longer claim it.
-
-`paired.py` checks every saved score in `results/` and makes these comparisons. The language split was looked at after the results were in.
-
-The follow-up (`harder.py`) was planned after seeing the main result and uses one voice. Its voice level was chosen from the quiet clips only.
-
-## How it works
-
-1. **Bulbul** reads 32 everyday sentences in Hindi, English, Tamil and Bengali.
-2. We make four versions of each: no noise, one second of noise that ends half a second before the sentence, the same noise after it, and the same noise on top of it. Each comes in a normal and a faint voice.
-3. **Saaras** writes down what it hears.
-4. We count wrong words and letters, and compare versions of the same sentence.
-
-The noise *after* the sentence is the fair comparison: same noise, same clip length, but it cannot affect what came earlier unless the system listens to the whole clip at once.
-
-## Run it
-
-To see the results and hear the clips, clone this repository and open `docs/index.html` in a browser.
-
-You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). These commands need no API key and cost nothing:
-
-```bash
-uv run paired.py results/harder-rows.json   # recheck the follow-up scores, compare by language
-uv run paired.py results/rows.json          # the same for the main test
-uv run page.py --text-only --out results --dest out/page   # rebuild the page without clips
-uv run python -m unittest                   # tests
-uv run run.py --dry                         # show the number of clips and the cost
-```
-
-To run the test again you need a Sarvam API key. New results go to `out/`:
-
-```bash
-export SARVAM_API_KEY=your-key
-uv run run.py --first 1      # small trial
-uv run run.py                # main test, about ₹41
-uv run harder.py             # follow-up with a buried voice, about ₹11
-uv run page.py               # build docs/index.html from both
-```
-
-Answers are cached in `.cache/`, so a second run costs nothing. The run stops if the estimate is above ₹50.
-
-To try another voice model, pass `--model` and `--speakers`, for example `--model bulbul:v4-flash --speakers simran_en_customer --languages en-IN`.
-
-## Limits
-
-- The voices are synthetic and the noise is plain hiss.
-- The sentences were written by an AI and need a check by native Tamil and Bengali readers.
-- We can only see what Saaras writes, not why.
-- These results counted a missing transcript as an empty one, and the saved answers can't tell the two apart. Sarvam's documentation says the field is always present. The code now stops with an error if it isn't.
+| Product | In Panna | In the listening test |
+| --- | --- | --- |
+| **Saaras v4** | Hears the reading, word by word with times, and the spoken answers | The model being tested |
+| **Bulbul** | Reads sentences, hard words and questions (v4 Flash) | Speaks the test sentences (v3) |
+| **Document AI** | Turns a photo of a page into text | |
+| **Sarvam 105B** | Writes questions about the page and explains words | |
+| **Sarvam Prism** | Judges how much of an answer was recalled | |
+| **Mayura** | Puts a sentence into the reader's other language | |
+| **Dictate** | Turns a spoken thought into a margin note | |
 
 ## Who wrote it
 
-The repository owner, with AI coding agents (Claude and Codex). All the code here was written during the hackathon, from 25 December 2026. The idea is older; no earlier code is reused.
+The repository owner, with AI coding agents. Panna's code and the video, with its synthetic voice-over, were made with Claude, and the listening test with Claude and Codex. Panna's code is under the [MIT licence](panna/LICENSE).

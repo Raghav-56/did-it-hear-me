@@ -1,0 +1,279 @@
+"""Record Panna running on the real Sarvam, for the demo video. See RECORD.md.
+
+Reads no key: Panna loads its own from panna/.env, and nothing here prints or saves it.
+"""
+
+import argparse
+import asyncio
+import base64
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+HERE = Path(__file__).resolve().parent
+PANNA = HERE.parent / "panna"
+OUT = HERE / "out"
+
+# What is on panna/panna/check_page.jpg, with one word said wrong on purpose (नीली, blue, read as नई, new).
+READ = (
+    "रविवार की सुबह मीरा पुरानी किताबों की दुकान में गई। वहाँ एक कोने में धूल से ढकी एक नई किताब रखी थी। "
+    "उसने किताब उठाई, धूल झाड़ी और पहला पन्ना खोला। "
+    "पन्ने पर किसी ने पेंसिल से लिखा था, रोज़ एक पन्ना पढ़ना, पर ज़ोर से पढ़ना। मीरा मुस्कुराई। "
+    "उस रात उसने दादी को पहला पन्ना पढ़कर सुनाया। दादी ने आँखें बंद कर लीं और कहा, कल दूसरा पन्ना सुनाना।"
+)
+# Written before the question is known, so it tells the whole page back.
+ANSWER = (
+    "Meera went to an old bookshop on Sunday morning, and found a blue book in a corner, covered in dust. "
+    "Someone had written in pencil: read one page every day, but read it aloud. "
+    "That night she read the first page to her grandmother."
+)
+
+# A microphone the script can speak into: a faint room, plus whatever __say plays.
+MIC = """
+(() => {
+  let ctx, out;
+  const live = () => {
+    if (!ctx) {
+      ctx = new AudioContext();
+      const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.0008;
+      out = ctx.createGain();
+      const room = new AudioBufferSourceNode(ctx, { buffer: b, loop: true });
+      room.connect(out); room.start();
+    }
+    return ctx;
+  };
+  navigator.mediaDevices.getUserMedia = async () => {
+    const to = live().createMediaStreamDestination();
+    await ctx.resume();
+    out.connect(to);
+    return to.stream;
+  };
+  window.__say = async (b64) => {
+    live(); await ctx.resume();
+    const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer;
+    const buffer = await ctx.decodeAudioData(raw);
+    await new Promise((done) => {
+      const s = new AudioBufferSourceNode(ctx, { buffer });
+      s.onended = done; s.connect(out); s.start();
+    });
+  };
+})();
+"""
+POINTER = """
+(() => { const d = document.createElement('div'); d.id = 'ptr';
+  d.style.cssText = 'position:fixed;width:30px;height:30px;border-radius:50%;background:rgba(245,166,35,.55);' +
+    'border:3px solid #f5a623;z-index:999;left:900px;top:500px;transform:translate(-50%,-50%);' +
+    'transition:left .45s,top .45s;pointer-events:none';
+  document.body.append(d); })()
+"""
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def ffmpeg() -> str:
+    import imageio_ffmpeg
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+async def voices(play, base: str) -> dict:
+    """The reader's voice, made by Panna's own Bulbul calls, as a separate visitor."""
+    other = await play.request.new_context(base_url=base)
+    made = {}
+    for name, language, text in (("read", "hi-IN", READ), ("answer", "en-IN", ANSWER)):
+        reply = await other.post("/api/pages", data={"text": text, "language": language})
+        assert reply.ok, await reply.text()
+        page = await reply.json()
+        parts = []
+        for i in range(20):
+            sound = await other.get(f"/api/pages/{page['id']}/sentences/{i}/speech", timeout=60_000)
+            if sound.status == 404:
+                break
+            assert sound.ok, f"speech failed: {sound.status} {await sound.text()}"
+            parts.append(await sound.body())
+            (OUT / f"{name}{i}.mp3").write_bytes(parts[-1])
+        assert parts, "no speech came back"
+        made[name] = parts
+    await other.dispose()
+    return made
+
+
+async def take(base: str, allow_demo: bool) -> None:
+    async with async_playwright() as play:
+        voice = await voices(play, base)
+        browser = await play.chromium.launch(
+            executable_path=os.environ.get("CHROME") or None,
+            args=["--autoplay-policy=no-user-gesture-required", "--no-sandbox", *os.environ.get("CHROME_ARGS", "").split()],
+        )
+        context = await browser.new_context(
+            viewport={"width": 1280, "height": 720}, device_scale_factor=1.5, locale="en-IN", bypass_csp=True
+        )
+        await context.add_init_script(MIC)
+        page = await context.new_page()
+        page.on("pageerror", lambda e: print("page error:", e))
+        await page.goto(base)
+        await page.wait_for_selector(".tongues button")
+        await page.wait_for_timeout(1000)
+        await page.evaluate(POINTER)
+        start = await (await context.request.get(f"{base}/api/start")).json()
+        if start["demo"] and not allow_demo:
+            sys.exit("This Panna is on the stand-in, not the real Sarvam. Check panna/.env.")
+
+        cdp = await context.new_cdp_session(page)
+        frames, marks, said, t0, on = [], {}, [], time.monotonic(), True
+        shots = Path(tempfile.mkdtemp(prefix="panna-frames-"))
+        now = lambda: round(time.monotonic() - t0, 3)  # noqa: E731
+
+        async def film():
+            while on:
+                at = now()
+                shot = await cdp.send("Page.captureScreenshot", {"format": "jpeg", "quality": 92})
+                file = shots / f"{len(frames):05}.jpg"
+                file.write_bytes(base64.b64decode(shot["data"]))
+                frames.append((at, file))
+                await asyncio.sleep(0.02)
+
+        async def press(selector: str):
+            spot = page.locator(selector).first
+            await spot.scroll_into_view_if_needed()
+            box = await spot.bounding_box()
+            await page.evaluate(
+                "([x, y]) => { const d = document.getElementById('ptr'); d.style.left = x + 'px'; d.style.top = y + 'px'; }",
+                [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2],
+            )
+            await page.wait_for_timeout(650)
+            await spot.click()
+
+        async def say(name: str):
+            for i, sound in enumerate(voice[name]):
+                said.append({"file": f"{name}{i}.mp3", "at": now()})
+                await page.evaluate("(b) => __say(b)", base64.b64encode(sound).decode())
+                await page.wait_for_timeout(900)
+
+        filming = asyncio.create_task(film())
+        found: dict = {}
+        try:
+            marks["home"] = now()
+            await page.wait_for_timeout(2500)
+            await press("text=Add a page from your book")
+            await page.wait_for_selector("input[type=file]", state="attached")
+            marks["add"] = now()
+            await page.wait_for_timeout(1200)
+            await page.set_input_files("input[type=file]", str(PANNA / "panna" / "check_page.jpg"))
+            await page.wait_for_function("document.querySelector('textarea').value.length > 20", timeout=100_000)
+            marks["scanned"] = now()
+            found["scanned_text"] = await page.input_value("textarea")
+            await page.wait_for_timeout(2500)
+            await press(".sheet .go >> nth=-1")
+            await page.wait_for_selector("text=Start reading")
+            marks["page"] = now()
+            await page.wait_for_timeout(1500)
+            await press("text=Start reading")
+            marks["start"] = now()
+            await page.wait_for_timeout(1500)
+            await say("read")
+            marks["read"] = now()
+            await page.wait_for_timeout(4000)  # the last words come back
+            await press("text=I have finished")
+            await page.wait_for_selector(".after h2", timeout=60_000)
+            await page.wait_for_timeout(800)
+            marks["report"] = now()
+            found["report"] = await page.inner_text(".after")
+            await page.wait_for_timeout(2500)
+            if await page.locator(".hard li").count():
+                marks["word"] = now()
+                await press(".hard li:first-child >> text=Hear it")
+                await page.wait_for_timeout(2500)
+                await press(".hard li:first-child >> text=Meaning")
+                await page.wait_for_timeout(7000)
+                found["word"] = await page.inner_text(".hard li:first-child")
+            await press("text=Now recall the page")
+            marks["asked"] = now()
+            await page.wait_for_selector("text=Answer aloud", timeout=90_000)
+            marks["question"] = now()
+            found["question"] = await page.inner_text("main")
+            await page.wait_for_timeout(3000)
+            await press("text=Answer aloud")
+            marks["answer"] = now()
+            await page.wait_for_timeout(900)
+            await say("answer")
+            await press("text=That is my answer")
+            marks["answered"] = now()
+            await page.wait_for_selector(".level", timeout=60_000)
+            marks["verdict"] = now()
+            await page.wait_for_timeout(5000)
+            found["verdict"] = await page.inner_text("main")
+            marks["done"] = now()
+        except Exception as error:  # keep what there is: part of a take can still be used
+            found["stopped_by"] = f"{type(error).__name__}: {str(error)[:300]}"
+            found["notice"] = await page.evaluate("document.getElementById('notice')?.textContent || ''")
+            marks["stopped"] = now()
+            await page.screenshot(path=OUT / "stopped.png")
+            print("The take stopped early:", found["stopped_by"], "| on the page:", found["notice"])
+        on = False
+        await filming
+        await browser.close()
+
+    listing = shots / "list.txt"
+    lines = []
+    for (at, file), (then, _) in zip(frames, frames[1:] + [(frames[-1][0] + 0.1, None)], strict=True):
+        lines += [f"file '{file}'", f"duration {then - at:.4f}"]
+    listing.write_text("\n".join([*lines, f"file '{frames[-1][1]}'"]))
+    subprocess.run(
+        [ffmpeg(), "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-vf",
+         "fps=15,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "17", str(OUT / "take.mp4")],
+        check=True,
+    )  # fmt: skip
+    about = {"demo": start["demo"], "marks": marks, "said": said, "frames": len(frames), "found": found}
+    (OUT / "take.json").write_text(json.dumps(about, ensure_ascii=False, indent=1))
+    print(json.dumps(about, ensure_ascii=False, indent=1))
+
+
+def main() -> None:
+    ask = argparse.ArgumentParser()
+    ask.add_argument("--allow-demo", action="store_true", help="for trying this script on the stand-in")
+    allow_demo = ask.parse_args().allow_demo
+    OUT.mkdir(exist_ok=True)
+    python = PANNA / ".venv" / "bin" / "python"
+    if not python.exists():
+        sys.exit("Set Panna up first: cd panna && python3 start.py check")
+    port = free_port()
+    sys.path.insert(0, str(PANNA))
+    import start as panna_start  # its settings() reads panna/.env
+
+    env = {**panna_start.settings(), "PORT": str(port), "HOST": "127.0.0.1", "PANNA_DATA_DIR": tempfile.mkdtemp(prefix="panna-take-"),
+           "PANNA_VISITOR_LIMIT_RS": "60"}  # fmt: skip
+    server = subprocess.Popen([str(python), "-m", "panna"], cwd=PANNA, env=env)
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(f"{base}/api/health", timeout=1)
+                break
+            except OSError:
+                time.sleep(0.5)
+        asyncio.run(take(base, allow_demo))
+    finally:
+        server.terminate()
+    for file in OUT.iterdir():  # nothing here should ever hold a key, and this makes sure
+        if re.search(rb"sk_[A-Za-z0-9_-]{8}", file.read_bytes()):
+            file.unlink()
+            print("Removed", file.name, "because it looked like it held a key.")
+
+
+if __name__ == "__main__":
+    main()
