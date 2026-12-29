@@ -1,65 +1,41 @@
 {
  "demo": false,
  "marks": {
-  "home": 0.052,
-  "add": 3.375,
-  "scanned": 7.894,
-  "page": 11.246,
-  "start": 13.506,
-  "read": 48.955,
-  "report": 54.618,
-  "word": 57.153,
-  "asked": 68.945,
-  "question": 70.282,
-  "answer": 74.022,
-  "answered": 81.338,
-  "verdict": 83.649,
-  "done": 88.663
+  "home": 0.069,
+  "add": 3.609,
+  "scanned": 8.185,
+  "page": 13.063,
+  "start": 15.342,
+  "read": 30.507,
+  "report": 36.302,
+  "word": 38.819,
+  "asked": 50.605,
+  "question": 51.891,
+  "answer": 55.697,
+  "answered": 65.331,
+  "verdict": 67.66,
+  "done": 72.68
  },
  "said": [
   {
-   "file": "read0.mp3",
-   "at": 15.008
+   "file": "reader.mp3",
+   "at": 16.845
   },
   {
-   "file": "read1.mp3",
-   "at": 16.868
+   "file": "found0.mp3",
+   "at": 56.597
   },
   {
-   "file": "read2.mp3",
-   "at": 20.985
-  },
-  {
-   "file": "read3.mp3",
-   "at": 26.102
-  },
-  {
-   "file": "read4.mp3",
-   "at": 30.885
-  },
-  {
-   "file": "read5.mp3",
-   "at": 37.583
-  },
-  {
-   "file": "read6.mp3",
-   "at": 39.741
-  },
-  {
-   "file": "read7.mp3",
-   "at": 44.004
-  },
-  {
-   "file": "written0.mp3",
-   "at": 74.926
+   "file": "found1.mp3",
+   "at": 61.42
   }
  ],
- "frames": 964,
+ "frames": 756,
  "found": {
   "scanned_text": "नीली किताब\nरविवार की सुबह मीरा पुरानी किताबों की दुकान में गई। वहाँ एक कोने में धूल से ढकी एक नीली किताब रखी थी। उसने किताब उठाई, धूल झाड़ी और पहला पन्ना खोला।\nपन्ने पर किसी ने पेंसिल से लिखा था, “रोज़ एक पन्ना पढ़ना, पर ज़ोर से पढ़ना।” मीरा मुस्कुराई। उस रात उसने दादी को पहला पन्ना पढ़कर सुनाया। दादी ने आँखें बंद कर लीं और कहा, “कल दूसरा पन्ना सुनाना।”",
-  "report": "You read the whole page.\n\n98% came through as printed, 131 words a minute.\n\nLook at these again\n\nPanna heard something different here. It can be wrong, so you have the last word.\n\nनीली\nHeard: नई\nHear it\nHear yourself\nMeaning\nSay it\nI had it right\nSpeak a thought about this page\nRamble if you like. It is written up cleanly.\nNow recall the page",
-  "word": "नीली\nनीली means blue, describing the dusty book's color in the sentence.\nHear it\nHear yourself\nMeaning\nSay it\nI had it right",
-  "question": "Question 1 of 3\n\nपन्ने पर क्या लिखा था?\n\nAnswer aloud\nHear the question\nShow the answer\nAny language you like.",
-  "verdict": "Question 1 of 3\n\nपन्ने पर क्या लिखा था?\n\nPanna is not sure about this one. Did you remember it?\n\nYes, I did\nNot really\nYou said\nSomeone had written in pencil, \"Read one page every day, but read it aloud.\"\nThe answer\nपन्ने पर पेंसिल से लिखा था कि रोज़ एक पन्ना पढ़ना है।\nOn the page\nरोज़ एक पन्ना पढ़ना, पर ज़ोर से पढ़ना।"
+  "report": "You read the whole page.\n\n95% came through as printed, 110 words a minute.\n\nLook at these again\n\nKaan heard something different here. It can be wrong, so you have the last word.\n\nनीली\nHeard: नई\nHear it\nHear yourself\nMeaning\nSay it\nI had it right\nSpeak a thought about this page\nRamble if you like. It is written up cleanly.\nNow recall the page",
+  "word": "नीली\nBlue colored book covered in dust in a corner.\nHear it\nHear yourself\nMeaning\nSay it\nI had it right",
+  "question": "Question 1 of 3\n\nइस पेज में क्या बताया गया है?\n\nAnswer aloud\nHear the question\nShow the answer\nAny language you like.",
+  "verdict": "Question 1 of 3\n\nइस पेज में क्या बताया गया है?\n\nKaan is not sure about this one. Did you remember it?\n\nYes, I did\nNot really\nYou said\nIn an old bookshop, she found a blue book in a corner covered in dust. She picked it up and opened the 1st page.\nThe answer\nमीरा रविवार की सुबह एक पुरानी किताबों की दुकान में गई।\nOn the page\nमीरा पुरानी किताबों की दुकान में गई"
  }
 }
