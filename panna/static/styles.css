@@ -140,7 +140,7 @@ body:not([data-screen="home"]) .mark .latin, body:not([data-screen="home"]) .mar
 .lede h1 span { display: block; }
 .lede > p { margin-top: 1.25rem; max-width: 33rem; font-size: 1.1875rem; line-height: 1.5; color: var(--on-cloth); }
 .lede .acts { margin-top: 1.75rem; }
-.lede > .aside { margin-top: 0.625rem; font-size: 1rem; color: var(--on-cloth-soft); }
+.lede .aside { order: 1; flex: 1 0 100%; font-size: 1rem; color: var(--on-cloth-soft); }
 .today { margin-top: 1.5rem; }
 .today strong { font-size: 1.25rem; font-weight: 650; }
 .today .go { background: var(--page); color: var(--cloth); }
@@ -202,7 +202,7 @@ body:not([data-screen="home"]) .mark .latin, body:not([data-screen="home"]) .mar
 .part:first-child .piece .text { font-size: 2.25rem; line-height: 1.75; }
 .piece p { color: inherit; font-size: inherit; }
 .pair { font: 400 clamp(4.5rem, 9vw, 7rem)/1.5 var(--page-font, "Page", serif); padding-top: 0.45em; }
-.pair .w { display: inline-block; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; line-height: 1.35; cursor: default; }
+.pair .w { display: inline-block; text-decoration-thickness: 0.06em; text-underline-offset: 0.16em; text-decoration-skip-ink: none; line-height: 1.35; cursor: default; }
 .pair .w:hover { background: none; }
 .pair .said { font-size: 0.42em; bottom: 80%; }
 .piece .asked { font: 600 1.5rem/1.35 "Anek", sans-serif; color: var(--ink); margin-bottom: 0.75rem; }
@@ -288,6 +288,7 @@ noscript p { padding: 3rem 1.5rem; font-size: 1.25rem; }
   .lede > p { margin-top: 0.875rem; font-size: 1.0625rem; }
   .lede .acts { margin-top: 1.125rem; gap: 0.25rem 1.25rem; }
   .lede .go.call { flex: 1 1 100%; }
+  .lede .aside { order: 0; text-align: center; }
   .holder { margin-inline: -1.25rem; }
   .opening { padding-block: 1.5rem 1.25rem; }
   .opening .text { min-height: 0; }

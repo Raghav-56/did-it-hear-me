@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
 import { RATE } from "./chunker.js";
-import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=b783ff11";
+import { current, errorText, INTERFACES, t, useInterface } from "./strings.js?v=e5027ce8";
 
 const $ = (id) => document.getElementById(id);
 const main = $("main");
@@ -319,8 +319,7 @@ async function home(here) {
           h("h1", {}, h("span", {}, t("tagline")), " ", h("span", {}, t("tagline_2"))),
           h("p", {}, t("intro")),
           start.due ? h("div.row.today", {}, h("strong", {}, t("recall_due", start.due)), button(t("recall_now"), () => go("#/recall"), "go")) : null,
-          h("div.row.acts", {}, watch(), addOne()),
-          h("p.aside", {}, t("watch_note")),
+          h("div.row.acts", {}, watch(), h("p.aside", {}, t("watch_note")), addOne()),
         ),
         holder,
       ),
@@ -342,7 +341,7 @@ async function home(here) {
         {},
         h("div.wrap", {}, h("p.hang", { lang: "hi", "aria-hidden": "true" }, "कान"), h("p.means", {}, t("means")), h("div.row.acts", {}, watch(), addOne())),
       ),
-      h("footer.wrap", {}, h("p", {}, t("privacy")), pages.length ? button(t("forget"), held(forget)) : null),
+      h("footer.wrap", {}, h("p", {}, t("privacy")), h("p", {}, t("set_in")), pages.length ? button(t("forget"), held(forget)) : null),
     ),
   );
   showSample();
