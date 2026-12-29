@@ -36,16 +36,26 @@ TWO_SENTENCES = "रविवार की सुबह मीरा पुर�
 
 # The questions are Sarvam 105B's own and not known beforehand, so there is an answer for each part of the page.
 ANSWERS = {
+    "when": "It was a Sunday morning.",
+    "where": "At the old bookshop. The book was in a corner, covered in dust.",
+    "who": "It was Meera. She went to the old bookshop on Sunday morning.",
+    "found": "She found a blue book in a corner of the old bookshop, covered in dust.",
     "written": "Someone had written in pencil: read one page every day, but read it aloud.",
-    "found": "In an old bookshop, she found a blue book in a corner, covered in dust. She picked it up and opened the first page.",
-    "grandmother": "That night she read the first page to her grandmother. Her grandmother closed her eyes and said, read me the second page tomorrow.",
+    "grandmother": "She read the first page to her grandmother, who said, read me the second page tomorrow.",
 }
 
 
 def answer_for(question: str) -> str:
-    if "लिख" in question or "पेंसिल" in question:
-        return "written"
-    return "grandmother" if "दादी" in question or "रात" in question else "found"
+    for name, signs in (
+        ("written", ("लिख", "पेंसिल")),
+        ("grandmother", ("दादी", "रात")),
+        ("when", ("कब", "किस दिन", "कौन से दिन", "किस समय")),
+        ("where", ("कहाँ", "कहां", "किस जगह")),
+        ("who", ("कौन", "किसने", "किसे")),
+    ):
+        if any(sign in question for sign in signs):
+            return name
+    return "found"
 
 
 # A microphone the script can speak into: a faint room, plus whatever __say plays.

@@ -118,6 +118,8 @@ main > .sheet, main > .bar, main > div > .after { max-width: 60rem; margin-inlin
 .lede { grid-column: 1 / -1; max-width: 40rem; padding: 1rem 0 0.5rem; }
 .lede h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 700; font-stretch: 88%; line-height: 1.05; margin-bottom: 0.75rem; }
 .lede p { font-size: 1.1875rem; color: var(--on-cloth-soft); }
+.lede .go { margin-top: 1.25rem; background: #f2a516; color: #0a2b22; font-size: 1.125rem; }
+.lede .go:hover { background: #ffb93a; }
 .side { display: grid; gap: 2rem; }
 .side section { display: grid; gap: 0.5rem; justify-items: start; }
 .side p { color: var(--on-cloth-soft); }

@@ -2,7 +2,7 @@
 
 Does a loud noise just before you speak make speech recognition miss your words?
 
-Built for the Sarvam Year-End Hackathon 2026, Beta Testers track. 
+Built for the Sarvam Year-End Hackathon 2026. It is now part of [Kaan](README.md), in the Read More Books track.
 
 ## Results so far (25 December 2026, by language added 28 December)
 

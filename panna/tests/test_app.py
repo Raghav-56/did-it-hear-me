@@ -151,6 +151,21 @@ def test_when_prism_is_unsure_the_reader_decides(client, mock):
     assert client.post(f"/api/cards/{card['id']}/self", json={"remembered": True}).json()["days"] == 1
 
 
+def test_doubt_between_the_two_top_levels_still_counts_as_remembered(client, mock):
+    page = add(client)
+    card = client.post(f"/api/pages/{page['id']}/cards").json()[0]
+    mock.next(prism=[{"recall": [0.05, 0.05, 0.45, 0.45], "confidence": 0.3}])
+    reply = clip(client, f"/api/cards/{card['id']}/answer").json()
+    assert reply["sure"] is True and reply["level"] >= 2
+
+
+def test_doubt_about_whether_it_was_remembered_is_put_to_the_reader(client, mock):
+    page = add(client)
+    card = client.post(f"/api/pages/{page['id']}/cards").json()[0]
+    mock.next(prism=[{"recall": [0.1, 0.3, 0.3, 0.3], "confidence": 0.2}])
+    assert clip(client, f"/api/cards/{card['id']}/answer").json()["sure"] is False
+
+
 def test_when_prism_is_down_the_answer_is_kept_and_the_reader_decides(client, mock):
     page = add(client)
     card = client.post(f"/api/pages/{page['id']}/cards").json()[0]

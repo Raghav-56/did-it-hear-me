@@ -128,6 +128,8 @@ const splitForPreview = (text) =>
 
 // --- home ----------------------------------------------------------------------
 
+let watchNext = null; // the sound for an example that was asked for on the home page
+
 async function home(here) {
   const [fresh, pages] = await Promise.all([api("/start"), api("/pages")]);
   if (!here()) return;
@@ -137,15 +139,18 @@ async function home(here) {
 
   const holder = h("div.compact");
   const tongues = h("div.tongues");
+  const begin = async (watching = false) => {
+    const sample = start.samples[chosen];
+    // Sound may only start inside a tap, and the page is not open yet.
+    if (watching) (watchNext = new AudioContext()).resume();
+    const page = await api("/pages", { method: "POST", json: { ...sample, language: chosen, label: sample.title, title: undefined } });
+    go(`#/page/${page.id}`);
+  };
   const showSample = () => {
     const sample = start.samples[chosen];
     const { text } = layOut(splitForPreview(sample.text));
-    const begin = async () => {
-      const page = await api("/pages", { method: "POST", json: { ...sample, language: chosen, label: sample.title, title: undefined } });
-      go(`#/page/${page.id}`);
-    };
     holder.replaceChildren(
-      h("article.sheet.preview", { lang: chosen }, h("div.ribbon"), h("h1", {}, sample.title), text, h("div.row", { style: "margin-top:1.75rem" }, button(t("read_this"), held(begin), "go"))),
+      h("article.sheet.preview", { lang: chosen }, h("div.ribbon"), h("h1", {}, sample.title), text, h("div.row", { style: "margin-top:1.75rem" }, button(t("read_this"), held(() => begin()), "go"))),
     );
     tongues.replaceChildren(
       ...start.languages.map((l) =>
@@ -175,14 +180,14 @@ async function home(here) {
     h(
       pages.length ? "div.home.returning" : "div.home",
       {},
-      h("div.lede", {}, h("h1", {}, t("tagline")), pages.length ? null : h("p", {}, t("intro"))),
+      h("div.lede", {}, h("h1", {}, t("tagline")), pages.length ? null : h("p", {}, t("intro")), h("div.row", {}, button(t("watch_slip"), held(() => begin(true)), "go"))),
       h("div.stack", { style: "justify-items:stretch" }, h("div.tongues-row", {}, h("p", { style: "margin-bottom:.25rem" }, t("sample_in")), tongues), holder),
       h(
         "div.side",
         {},
-        h("section", {}, h("h2", {}, start.due ? t("recall_due", start.due) : t("recall_none")), start.due ? button(t("recall_now"), () => go("#/recall"), "go") : null),
+        pages.length > 0 && h("section", {}, h("h2", {}, start.due ? t("recall_due", start.due) : t("recall_none")), start.due ? button(t("recall_now"), () => go("#/recall"), "go") : null),
         h("section", {}, button(t("add_page"), () => go("#/add"), start.due ? "plain" : "go")),
-        h(
+        pages.length > 0 && h(
           "section",
           {},
           h("h2", {}, t("your_book")),
@@ -364,7 +369,7 @@ async function reading(id, here) {
   }
 
   /** Follows the reader, or, for an example, Bulbul reading with a few words wrong. */
-  async function begin(watching = false) {
+  async function begin(watching = false, sound = undefined) {
     if (!start.ready) throw new Error("no_key");
     hush();
     let over = () => {};
@@ -373,6 +378,7 @@ async function reading(id, here) {
       ? fromSounds(
           (k) => (k < page.sentences.length ? api(`/pages/${id}/example/${k}/speech`, { blob: true }) : Promise.resolve(null)),
           (error) => (error && complain((failed = error)), over()),
+          sound,
         )
       : undefined;
     example = watching;
@@ -622,6 +628,11 @@ async function reading(id, here) {
         go("#/");
       })))),
   );
+  if (watchNext) {
+    const sound = watchNext;
+    watchNext = null;
+    begin(true, sound).catch(complain);
+  }
 }
 
 // --- recalling ---------------------------------------------------------------------------

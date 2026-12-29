@@ -57,8 +57,7 @@ async function openMic(onSamples, onLost = () => {}) {
  * last, and `onEnd` hears when they are over, or what went wrong. Call it inside a
  * tap, because browsers only let sound start there.
  */
-export function fromSounds(next, onEnd) {
-  const context = new AudioContext();
+export function fromSounds(next, onEnd, context = new AudioContext()) {
   context.resume();
   return async (onSamples) => {
     const tap = await tapInto(context, onSamples);
