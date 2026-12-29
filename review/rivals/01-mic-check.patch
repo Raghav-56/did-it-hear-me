@@ -1,0 +1,375 @@
+diff --git a/panna/static/app.js b/panna/static/app.js
+index 07764d0..ffea930 100644
+--- a/panna/static/app.js
++++ b/panna/static/app.js
+@@ -1,3 +1,4 @@
+ import { api } from "./api.js";
+-import { closeMics, fromSounds, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
++import { closeMics, fromSounds, openMic, play, recordOnce, recordReading, stopPlaying, wavBlob } from "./audio.js";
++import { checkMic } from "./mic-check.js";
+ import { RATE } from "./chunker.js";
+@@ -316,2 +317,3 @@ async function reading(id, here) {
+   let recorder = null;
++  let micDialog;
+   let example = false; // whether that reading was Bulbul's
+@@ -320,2 +322,3 @@ async function reading(id, here) {
+     live = false;
++    micDialog?.close();
+     recorder?.stop();
+@@ -341,2 +344,3 @@ async function reading(id, here) {
+       button(t("listen_first"), listen),
++      button(t("check_mic"), microphone),
+       button(t("watch_example"), held(() => begin(true))),
+@@ -346,2 +350,50 @@ async function reading(id, here) {
+ 
++  function microphone() {
++    hush();
++    closeWord();
++    const controller = new AbortController();
++    const status = h("p", { role: "status" });
++    const controls = h("div.row");
++    const dialog = h("dialog.mic-check", { "aria-labelledby": "check-title" },
++      h("h2", { id: "check-title" }, t("check_mic")),
++      h("p", {}, t("check_private")),
++      h("p.cue", { lang: page.language }, page.words.slice(0, 6).map((w) => w.text).join(" ")),
++      status, controls,
++    );
++    const close = button(t("close"), () => dialog.close());
++    const run = async () => {
++      hush();
++      controls.replaceChildren(close);
++      close.focus();
++      status.textContent = t("check_room");
++      try {
++        const result = await checkMic(openMic, controller.signal, () => {
++          status.textContent = t("check_read");
++        });
++        if (!result || !dialog.open) return;
++        status.textContent = t("check_" + result.status);
++        const replay = button(t("check_play"), () => {
++          hush();
++          play(wavBlob(result.samples));
++        });
++        if (result.status !== "silent") controls.prepend(replay);
++      } catch (error) {
++        status.textContent = errorText(error);
++      }
++      controls.insertBefore(button(t("retry"), run), close);
++    };
++    controls.append(button(t("check_start"), run, "go"), close);
++    dialog.addEventListener("close", () => {
++      controller.abort();
++      if (micDialog === dialog) {
++        micDialog = null;
++        if (live) hush();
++      }
++      dialog.remove();
++    }, { once: true });
++    micDialog = dialog;
++    main.append(dialog);
++    dialog.showModal();
++  }
++
+   async function listen() {
+diff --git a/panna/static/audio.js b/panna/static/audio.js
+index c08d45b..ee2f2a9 100644
+--- a/panna/static/audio.js
++++ b/panna/static/audio.js
+@@ -4,4 +4,5 @@ export class MicError extends Error {}
+ 
+ const openMics = new Set();
++let opening = false;
+ 
+ /** Lets go of the microphone, whoever has it. For leaving a screen half way. */
+@@ -22,5 +23,16 @@ async function tapInto(context, onSamples) {
+ 
+ /** Opens the microphone and calls `onSamples` with 16 kHz audio until closed, or `onLost` if it goes away. */
+-async function openMic(onSamples, onLost = () => {}) {
++export async function openMic(onSamples, onLost = () => {}, signal) {
++  // A note or word retry must never record the private microphone check.
++  if (opening || openMics.size) throw new MicError("mic_busy");
++  opening = true;
++  try {
++    return await connectMic(onSamples, onLost, signal);
++  } finally {
++    opening = false;
++  }
++}
++
++async function connectMic(onSamples, onLost, signal) {
+   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new MicError("mic_unsupported");
+   let stream;
+@@ -32,8 +44,23 @@ async function openMic(onSamples, onLost = () => {}) {
+     throw new MicError(error.name === "NotFoundError" ? "mic_missing" : "mic_blocked");
+   }
+-  const context = new AudioContext();
+-  const source = context.createMediaStreamSource(stream);
+-  const tap = await tapInto(context, onSamples);
+-  source.connect(tap);
++  const release = () => stream.getTracks().forEach((track) => track.stop());
++  if (signal?.aborted) {
++    release();
++    throw new MicError("mic_lost");
++  }
++  signal?.addEventListener("abort", release);
++  let context, source, tap;
++  try {
++    context = new AudioContext();
++    source = context.createMediaStreamSource(stream);
++    tap = await tapInto(context, onSamples);
++    source.connect(tap);
++  } catch {
++    release();
++    context?.close();
++    throw new MicError("mic_unsupported");
++  } finally {
++    signal?.removeEventListener("abort", release);
++  }
+   // A phone call or a locked screen pauses the audio. Pick it up again on the way back.
+   const wake = () => document.visibilityState === "visible" && context.resume();
+@@ -45,5 +72,5 @@ async function openMic(onSamples, onLost = () => {}) {
+     tap.port.onmessage = null;
+     source.disconnect();
+-    stream.getTracks().forEach((track) => track.stop());
++    release();
+     context.close();
+   };
+diff --git a/panna/static/strings.js b/panna/static/strings.js
+index 22e064f..d9d4ad7 100644
+--- a/panna/static/strings.js
++++ b/panna/static/strings.js
+@@ -34,2 +34,13 @@ const en = {
+ 
++  check_mic: "Check my mic",
++  check_private: "Wait for the cue, then read these words aloud. This five-second check stays on this device.",
++  check_start: "Start check",
++  check_room: "Stay quiet for a second while Kaan listens to the room.",
++  check_read: "Read the words now.",
++  check_clear: "The sound rose above the room noise. Play it back to check your voice.",
++  check_masked: "Your voice may be hard to hear. Move closer or find a quieter spot.",
++  check_silent: "The mic picked up very little. Check that it's on and try again.",
++  check_clipped: "The sound may be distorted. Move a little farther from the mic.",
++  check_play: "Play my recording",
++
+   start_reading: "Start reading",
+@@ -121,2 +132,3 @@ const en = {
+     mic_unsupported: "This browser cannot record here. Open Kaan over https in a current browser.",
++    mic_busy: "Finish the other recording first, then try again.",
+     no_key: "Kaan has no Sarvam key, so it cannot listen or speak yet.",
+@@ -171,2 +183,13 @@ const hi = {
+ 
++  check_mic: "माइक जाँचें",
++  check_private: "इशारा मिलते ही ये शब्द पढ़िए। पाँच सेकंड की इस जाँच की रिकॉर्डिंग इसी डिवाइस पर रहेगी।",
++  check_start: "जाँच शुरू करें",
++  check_room: "एक सेकंड चुप रहिए। कान कमरे का शोर सुन रहा है।",
++  check_read: "अब ये शब्द पढ़िए।",
++  check_clear: "आवाज़ कमरे के शोर से तेज़ थी। रिकॉर्डिंग सुनकर देखिए।",
++  check_masked: "शोर में आवाज़ दब सकती है। माइक के पास आएँ या कोई शांत जगह चुनें।",
++  check_silent: "बहुत कम आवाज़ आई। देखिए कि माइक चालू है और फिर कोशिश करें।",
++  check_clipped: "आवाज़ फट सकती है। माइक से थोड़ा दूर हो जाइए।",
++  check_play: "अपनी रिकॉर्डिंग सुनें",
++
+   start_reading: "पढ़ना शुरू करें",
+@@ -258,2 +281,3 @@ const hi = {
+     mic_unsupported: "यह ब्राउज़र यहाँ रिकॉर्ड नहीं कर सकता। नए ब्राउज़र में https से खोलें।",
++    mic_busy: "पहले दूसरी रिकॉर्डिंग पूरी कीजिए, फिर कोशिश कीजिए।",
+     no_key: "Sarvam की key नहीं है, इसलिए कान अभी सुन या बोल नहीं सकता।",
+diff --git a/panna/static/styles.css b/panna/static/styles.css
+index dfdf123..c5394ed 100644
+--- a/panna/static/styles.css
++++ b/panna/static/styles.css
+@@ -205,2 +205,8 @@ footer { grid-column: 1 / -1; color: var(--on-cloth-soft); display: flex; flex-w
+   .busy::after { content: "..."; }
+ }
++
++.mic-check { margin: auto; width: min(28rem, 92vw); padding: 1.5rem; border: 0; border-radius: 6px; background: var(--page); color: var(--ink); }
++.mic-check::backdrop { background: rgb(8 54 41 / 75%); }
++.mic-check > * + * { margin-top: 1rem; }
++.mic-check .cue { font: 1.5rem/1.6 var(--page-font, "Page", serif); overflow-wrap: anywhere; }
++.mic-check [role=status] { color: var(--cloth); font-weight: 600; }
+diff --git a/panna/static/mic-check.js b/panna/static/mic-check.js
+new file mode 100644
+index 0000000..4fe063e
+--- /dev/null
++++ b/panna/static/mic-check.js
+@@ -0,0 +1,58 @@
++import { loudness, RATE } from "./chunker.js";
++
++// Compare sustained sound against the room. A single tap can be louder than a whole line.
++function level(samples, percentile) {
++  const frame = RATE / 50;
++  const levels = [];
++  for (let i = 0; i < samples.length; i += frame) levels.push(loudness(samples.subarray(i, i + frame)));
++  levels.sort((a, b) => a - b);
++  return levels[Math.floor(levels.length * percentile)];
++}
++
++function assess(room, samples) {
++  const voice = level(samples, 0.85);
++  if (voice < 0.004) return "silent";
++  let peaks = 0;
++  for (const sample of samples) if (Math.abs(sample) >= 0.99) peaks++;
++  if (peaks > samples.length * 0.01) return "clipped";
++  return voice > Math.max(0.006, level(room, 0.5) * 1.8) ? "clear" : "masked";
++}
++
++/** Capture a fixed five seconds locally, independent of the reading and its speech detector. */
++export function checkMic(open, signal, speak) {
++  return new Promise((resolve, reject) => {
++    const buffer = new Float32Array(5 * RATE);
++    let used = 0;
++    let close, timer;
++    let done = false;
++    const finish = (result, error) => {
++      if (done) return;
++      done = true;
++      clearTimeout(timer);
++      signal.removeEventListener("abort", cancel);
++      close?.();
++      if (error) reject(error);
++      else resolve(result);
++    };
++    const cancel = () => finish(null);
++    const lost = () => finish(null, new Error("mic_lost"));
++    if (signal.aborted) return cancel();
++    signal.addEventListener("abort", cancel);
++    const receive = (chunk) => {
++      if (done) return;
++      const next = Math.min(buffer.length, used + chunk.length);
++      buffer.set(chunk.subarray(0, next - used), used);
++      if (used < RATE && next >= RATE) speak();
++      used = next;
++      if (used === buffer.length) {
++        const samples = buffer.subarray(RATE);
++        finish({ status: assess(buffer.subarray(0, RATE), samples), samples });
++      }
++    };
++    open(receive, lost, signal).then((stop) => {
++      if (done) return stop();
++      close = stop;
++      timer = setTimeout(lost, 10000);
++    }, (error) => finish(null, error));
++  });
++}
+diff --git a/panna/tests/mic-check.test.mjs b/panna/tests/mic-check.test.mjs
+new file mode 100644
+index 0000000..ac6bdff
+--- /dev/null
++++ b/panna/tests/mic-check.test.mjs
+@@ -0,0 +1,116 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { RATE } from "../static/chunker.js";
++import { checkMic } from "../static/mic-check.js";
++
++const sound = (seconds, level) => new Float32Array(seconds * RATE).fill(level);
++
++function capture() {
++  const controller = new AbortController();
++  const events = [];
++  let push, lose;
++  const open = async (samples, lost) => {
++    push = samples;
++    lose = lost;
++    return () => events.push("closed");
++  };
++  const done = checkMic(open, controller.signal, () => events.push("speak"));
++  return { done, events, push, lose, controller };
++}
++
++test("one second of room, then four seconds of reading, even across a buffer boundary", async () => {
++  const mic = capture();
++  mic.push(sound(0.75, 0.01));
++  assert.deepEqual(mic.events, []);
++  mic.push(sound(0.5, 0.01));
++  assert.deepEqual(mic.events, ["speak"]);
++  mic.push(sound(4, 0.1));
++  const result = await mic.done;
++  assert.equal(result.status, "clear");
++  assert.equal(result.samples.length, 4 * RATE);
++  assert.equal(result.samples[0], Math.fround(0.01));
++  assert.equal(result.samples[RATE / 4], Math.fround(0.1));
++  assert.deepEqual(mic.events, ["speak", "closed"]);
++});
++
++for (const [status, room, reading] of [
++  ["silent", 0, 0],
++  ["masked", 0.06, 0.07],
++  ["clear", 0.001, 0.02],
++  ["clipped", 0.005, 1],
++]) {
++  test(status, async () => {
++    const mic = capture();
++    mic.push(sound(1, room));
++    mic.push(sound(4, reading));
++    assert.equal((await mic.done).status, status);
++  });
++}
++
++test("a bump on the desk does not pass for speech", async () => {
++  const mic = capture();
++  mic.push(sound(1, 0.01));
++  mic.push(sound(0.04, 0.8));
++  mic.push(sound(4, 0.01));
++  assert.equal((await mic.done).status, "masked");
++});
++
++test("closing while permission is pending releases a late microphone", async () => {
++  const controller = new AbortController();
++  let allow;
++  const permission = new Promise((resolve) => { allow = resolve; });
++  let closed = 0;
++  const done = checkMic(() => permission, controller.signal, assert.fail);
++  controller.abort();
++  allow(() => closed++);
++  assert.equal(await done, null);
++  assert.equal(closed, 1);
++});
++
++test("cancellation and device loss stop capture without returning partial audio", async () => {
++  const cancel = capture();
++  await Promise.resolve();
++  cancel.controller.abort();
++  assert.equal(await cancel.done, null);
++  assert.deepEqual(cancel.events, ["closed"]);
++  const lost = capture();
++  lost.lose();
++  await assert.rejects(lost.done, /mic_lost/);
++  assert.deepEqual(lost.events, ["closed"]);
++});
++
++test("a denied microphone leaves the check available for another try", async () => {
++  const blocked = async () => { throw new Error("mic_blocked"); };
++  await assert.rejects(checkMic(blocked, new AbortController().signal, assert.fail), /mic_blocked/);
++});
++
++test("a private check cannot overlap a spoken note waiting for microphone permission", async (t) => {
++  const previous = ["Audio", "addEventListener", "window", "navigator"].map((key) =>
++    [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
++  t.after(() => {
++    for (const [key, descriptor] of previous) {
++      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
++      else delete globalThis[key];
++    }
++  });
++  globalThis.Audio = class {};
++  globalThis.addEventListener = () => {};
++  globalThis.window = { AudioWorkletNode: class {} };
++  let deny;
++  const permission = new Promise((_, reject) => { deny = reject; });
++  let requests = 0;
++  const mediaDevices = { getUserMedia: async () => {
++    if (++requests > 1) throw new Error("second request");
++    return permission;
++  } };
++  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { mediaDevices } });
++  const { openMic, recordOnce } = await import("../static/audio.js");
++  const note = recordOnce({ seconds: 28 });
++  try {
++    await assert.rejects(checkMic(openMic, new AbortController().signal, assert.fail), /mic_busy/);
++    assert.equal(requests, 1);
++  } finally {
++    deny(new Error("denied"));
++    await assert.rejects(note, /mic_blocked/);
++  }
++});

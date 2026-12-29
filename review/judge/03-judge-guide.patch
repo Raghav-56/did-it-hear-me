@@ -1,0 +1,168 @@
+diff --git a/README.md b/README.md
+index c44a194..c18c883 100644
+--- a/README.md
++++ b/README.md
+@@ -1,39 +1,50 @@
+ # Kaan (कान)
+ 
+-**Read a book aloud, get help with words you stumble on, and review what you remember.**
++Kaan follows you as you read a printed page aloud in any of 11 languages. It underlines words it hears differently and asks you about the page again over the next few weeks.
+ 
+-Kaan is Hindi for ear. It's an entry in the Read More Books track of the Sarvam Year-End Hackathon 2026. Kaan is the reading app, and its listening test shows when speech recognition can miss a quiet reader.
++Kaan means "ear" in Hindi. We built it for the Read More Books track of the Sarvam Year-End Hackathon 2026.
+ 
+-- **[Kaan](panna/)** (पन्ना, a page) is the app. Photograph a page of a printed book and read it out. Kaan follows you word by word, underlines the words that came out differently, and helps with them. Then it asks you about the page out loud, and again over the following weeks. It is built for ten Indian languages and English.
+-- **[Did it hear me?](LISTENING_TEST.md)** tests when loud noise makes Sarvam's speech recognition miss words. The result informed Kaan's warning when it can't hear a voice above room noise.
++**[Try Kaan in your browser](https://panna.raghav56.tech/)**. The live site uses the owner's Sarvam credits, with a shared daily limit of about ₹100. If you reach the limit, [watch the silent screen recording](record/out/take.mp4). The reading result appears at 0:36 and the first question at 0:52.
+ 
+-**[Try it](https://panna.raghav56.tech)** in a browser, or **[watch the video](https://panna.raghav56.tech/demo.mp4)** (about 2 minutes).
++1. Choose a sample language and select **Watch it catch a slip**. If you already opened the page, select **Watch an example**. Neither action needs your microphone.
++2. Listen for a word that differs from the page. Bulbul reads a script with deliberate slips. Saaras v4 transcribes the audio without seeing the page. Kaan compares the transcript with the printed words.
++3. Select an underlined word to compare the printed word with the audio. Then select **Now recall the page** to try a question. **Show the answer** reveals the passage that supports it.
++
++To read your own book, select **Add a page from your book**. Photograph one page or paste the text. Check the words before you start reading.
+ 
+ ![A Hindi page after a reading. The word for blue is underlined, because the reader said the word for new](docs/reading.jpg)
+ 
+-*Kaan on the real Sarvam. The page says नीली (blue), the reader said नई (new), and Kaan underlined it.*
++*The page says नीली (blue). Saaras heard नई (new). Kaan underlined नीली so the reader could compare them.*
+ 
+ ## What we tested with the live Sarvam API
+ 
+-- **Reading along, the harder test.** Synthetic voices read 220 pages' worth of text in eleven languages, some with planted slips and some over noise. The first run caught 65% of 524 slips and wrongly flagged 6.7% of good words. The misses led to two bugs, both about pages that mix scripts. With those fixed, the same recordings score 89% and 1.2%. Pages kept back from the tuning are being measured next.
+-- **Reading along, the easy test.** On the app's own sample pages it caught 70 of 70 slips and wrongly flagged 5 of 659 words.
+-- **The listening test.** Bulbul v3 generated the test readings, and Saaras v4 transcribed them. You can recheck every saved score without an API key.
++In 220 readings of pages we set aside before tuning, Kaan caught **448 of 492 planted slips**. It flagged **132 of 11,208 correct words** by mistake. All [reading tests](panna/README.md#tests-and-what-they-do-not-show) used synthetic speech in 11 languages. We have no accuracy estimate for human readers.
++
++| Test | Planted slips caught | Correct words flagged by mistake |
++| --- | ---: | ---: |
++| [New pages, first run](panna/results/bench-held-out.md) | 448 of 492 | 132 of 11,208 |
++| [Development pages, first run](panna/results/bench-dev.md) | 341 of 524 | 810 of 12,006 |
++| [Same transcripts after two fixes for mixed scripts](panna/README.md#development-benchmark) | 467 of 524 | 150 of 12,006 |
++| Sample story | 70 of 70 | 5 of 659 in clean readings |
++
++The development test also covers 220 readings. Both tests include different voices, restarts and noise. We used only the development pages to tune Kaan.
++
++In a separate [listening test](LISTENING_TEST.md), Saaras v4 returned no words for 17 of 64 noisy clips with a voice buried in room hiss. That finding led to Kaan's warning after ten seconds without a clear voice.
+ 
+ ## Run Kaan
+ 
+-You need Python 3.11 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
++Use Python 3.11 or newer. Choose one mode in the `panna` directory. Only live mode needs a [Sarvam API key](https://indus.sarvam.ai/key-management).
+ 
+ ```bash
+ cd panna
+-python3 start.py          # asks for the key once, checks each product (about ₹3), opens the app
+-python3 start.py demo     # no key: a stand-in answers, and the page says so
++python3 start.py demo     # Local stand-in. Plays tones and simulates recognition.
+ ```
+ 
+-On Windows, type `python` instead of `python3`. No time to read, or no microphone? Open a sample page, here or on [the live site](https://panna.raghav56.tech), and press *Watch an example*. The live site runs on the owner's Sarvam credit and stops at about ₹100 a day. There is more in [panna/README.md](panna/README.md).
++For live mode, run `python3 start.py` in `panna`. The first run asks for your key and checks the seven products for about ₹3. On Windows, use `python`. See the [Kaan guide](panna/README.md) for setup and privacy details.
+ 
+ ## See the listening test
+ 
+-Clone this repository and open `docs/index.html` in a browser to hear the clips and see what Saaras wrote. This rechecks the saved scores, with no key and at no cost:
++Clone this repository and open `docs/index.html` in a browser to hear the clips and see what Saaras wrote. Run these commands to check the saved scores without a key or a charge.
+ 
+ ```bash
+ uv run paired.py results/rows.json
+diff --git a/panna/README.md b/panna/README.md
+index 8a7f735..290b338 100644
+--- a/panna/README.md
++++ b/panna/README.md
+@@ -1,39 +1,37 @@
+ # Kaan (कान), the app
+ 
+-**Read a page aloud. Remember it.**
++[Open Kaan](https://panna.raghav56.tech/) to read a page of your own book aloud. Photograph the page or paste its text. Kaan underlines words it hears differently. You can replay a word, see its meaning in context, or tell Kaan you had it right. After you read, answer questions about the page and return to review them.
+ 
+-Photograph a page of any printed book and read it out. Kaan follows you word by word and the page takes ink as you go. It underlines the words that came out differently, says them for you, and explains them in your language. Then it asks you about the page, out loud, and again over the following weeks.
+-
+-**No time to read, or no microphone?** Open a sample page and press *Watch an example*. Bulbul reads it with a few words wrong on purpose, and Kaan follows and underlines them as it would for you. That works in every language here, including the ones you don't read.
++**To try it without a microphone**, choose a language and select **Watch it catch a slip**. Bulbul reads a version with deliberate changes. Saaras v4 transcribes the audio. Kaan marks differences with a solid underline and gaps with dots. Try **Now recall the page**, then **Show the answer** to check the source text.
+ 
+ It works in Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia and English. Built for the Sarvam Year-End Hackathon, in the Read More Books track.
+ 
+-**Status:** it runs on the live Sarvam API at [panna.raghav56.tech](https://panna.raghav56.tech). Tested so far with synthetic voices, not yet with real readers.
++We tested [synthetic readings with the live Sarvam API](#tests-and-what-they-do-not-show) on 29 December 2026. We have yet to measure accuracy with human readers.
+ 
+-![A Hindi page after reading: one word underlined because something else was heard, one dotted because it was passed over](docs/reading.png)
++![Kaan underlines नीली on the printed page](../docs/reading.jpg)
+ 
+-*The screen after a reading, staged with the stand-in described below.*
++*The page says नीली (blue). Saaras heard नई (new). Kaan marks the difference so the reader can check it.*
+ 
+-*Kaan is Hindi for "ear". The code still uses the app's first name, panna, which means "page".*
++Kaan means "ear" in Hindi. The source files are in `panna/`.
+ 
+ ## Why reading aloud
+ 
+-Most people who resolve to read more do not run out of books. They drift off the page, stall on words they are unsure of, and cannot say a week later what they read. Reading aloud keeps you on the page. Being asked about it later is what makes it stay.
+-
+-Reading tutors with a fixed library already exist. Kaan works with the book in your hand, in the language it is printed in.
++Take a word that Kaan underlines. You can play back your voice beside Bulbul's pronunciation while the page is open. If the word still needs practice when you start the questions, Kaan can bring it back tomorrow.
+ 
+ ## Run it
+ 
+-You need Python 3.11 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
++You need Python 3.11 or newer. For a local preview without a key, run `python3 start.py demo` in `panna`. A stand-in plays tones and simulates recognition.
++
++For live speech, get a [Sarvam API key](https://indus.sarvam.ai/key-management). The first check costs about ₹3.
+ 
+ ```bash
+ cd panna
+ python3 start.py
+ ```
+ 
+-It asks for the key once, calls each of the seven Sarvam products to see that they answer (about ₹3 of credit), and opens the app. If one is not answering, it says what Kaan will be missing and carries on. Allow the microphone when the browser asks. On Windows, type `python` instead of `python3`.
++It asks for the key once, calls each of the seven Sarvam products to see that they answer, and opens the app. If one is not answering, it says what Kaan will be missing and carries on. Allow the microphone when the browser asks. On Windows, type `python` instead of `python3`.
+ 
+-`python3 start.py check` runs those checks again. `python3 start.py demo` needs no key: a stand-in answers instead of Sarvam. It cannot hear, and the page says so.
++`python3 start.py check` runs those checks again.
+ 
+ With Docker instead:
+ 
+@@ -87,15 +85,38 @@ python -m pytest
+ node --test tests/*.test.mjs
+ ```
+ 
+-The tests run against [`mock_sarvam/`](mock_sarvam/server.py), which checks requests against Sarvam's documented rules and answers in the documented shapes, taking the strict reading where the docs are silent. They cover all eleven languages end to end, forty random readings with skips and repeats, and every failure the interface has a message for. They show that Kaan is right when it hears right. They say nothing about how well it hears.
++The automated tests use a [stand-in](mock_sarvam/server.py). They check the app against known replies, including errors. They cannot measure recognition accuracy.
++
++### Pages kept out of tuning
++
++On 29 December, we [tested two new pages](results/bench-held-out.md) with the matcher at `8e7b5a9`. Kaan caught 448 of 492 deliberate slips in 220 synthetic readings. It flagged 132 of 11,208 correct words by mistake.
++
++The totals hide differences between languages. In Tamil, Kaan caught all 40 slips but flagged 58 of 940 correct words. In Hindi, it caught 40 of 52 slips and flagged one of 1,228 correct words.
++
++### Development benchmark
++
++The [first run](results/bench-dev.md) covered 220 synthetic readings of two pages in 11 languages. Bulbul used different voices. Some readings included restarts, room hiss or other speakers. Kaan caught 341 of 524 planted slips and flagged 810 of 12,006 correct words by mistake.
++
++We fixed two problems with pages that mix scripts. On the same [saved transcripts](results/bench-dev.json), Kaan caught 467 of 524 slips and flagged 150 of 12,006 correct words. Results vary by language. Kaan caught 28 of 44 slips in Kannada and 48 of 48 in English.
++
++We used these pages to tune Kaan. The replay tests how Kaan compares words on those pages. It cannot tell us how accurately Kaan follows a person reading a new book.
++
++To check both sets of saved transcripts, run these commands in `panna`. They use no credits.
++
++```bash
++python3 bench.py score results/bench-held-out.json
++python3 bench.py score results/bench-dev.json
++```
++
++### Sample story
+ 
+-That is measured with the real API:
++To repeat the smaller test with live speech, run the following command. It costs about ₹25.
+ 
+ ```bash
+-python3 start.py accuracy   # about ₹25
++python3 start.py accuracy
+ ```
+ 
+-Bulbul reads a sample page in each language, once as printed and once with planted slips. The table shows how many good words were flagged and how many slips were caught. The voices are synthetic and clear, with no noise, so real readers will be harder. This is one run.
++Bulbul reads the same sample story in each language, once as printed and once with planted slips. The first error column counts false alarms in the clean readings. The last column counts extra flags in the readings with slips.
+ 
+ <!-- accuracy -->
+ Measured on 29 December 2026 against the live Sarvam API.
